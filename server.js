@@ -6,7 +6,7 @@ const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
 
-require('./src/db');
+const { setting, setSetting } = require('./src/db');
 const { SqliteStore, locals, csrfCheck } = require('./src/middleware');
 const { seed } = require('./src/seed');
 
@@ -14,9 +14,16 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const isProd = process.env.NODE_ENV === 'production';
 
-if (isProd && !process.env.SESSION_SECRET) {
-  console.error('SESSION_SECRET is required in production. Set it in your .env file.');
-  process.exit(1);
+// Session secret: use SESSION_SECRET if set; otherwise create one once and keep it in the database,
+// so logins survive restarts even when the host has no environment variables set up yet.
+let sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret) {
+  sessionSecret = setting('session_secret');
+  if (!sessionSecret) {
+    sessionSecret = crypto.randomBytes(32).toString('hex');
+    setSetting('session_secret', sessionSecret);
+  }
+  if (isProd) console.log('Note: SESSION_SECRET is not set, so a generated one stored in the database is used.');
 }
 
 const { UPLOAD_DIR } = require('./src/catalog');
@@ -60,7 +67,7 @@ app.use('/payments/webhook', express.json({ limit: '1mb' }), require('./routes/w
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(session({
   store: new SqliteStore(),
-  secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: true,
   cookie: { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: 30 * 864e5 },

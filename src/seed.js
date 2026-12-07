@@ -85,9 +85,11 @@ function seed() {
     // Admin account
     const adminEmail = (process.env.ADMIN_EMAIL || 'admin@dynamicmall.rw').toLowerCase();
     if (!get(`SELECT 1 FROM users WHERE role = 'admin'`)) {
-      const pw = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
+      const isProd = process.env.NODE_ENV === 'production';
+      // Locally the default is ChangeMe123!; on a live site without ADMIN_PASSWORD a random one is made and printed once
+      const pw = process.env.ADMIN_PASSWORD || (isProd ? require('crypto').randomBytes(9).toString('base64url') : 'ChangeMe123!');
       run(`INSERT INTO users(name, email, password_hash, role) VALUES('Administrator', ?, ?, 'admin')`, adminEmail, bcrypt.hashSync(pw, 10));
-      console.log(`Created admin account: ${adminEmail}${process.env.ADMIN_PASSWORD ? '' : ' / ChangeMe123!  (change it after logging in)'}`);
+      console.log(`Created admin account: ${adminEmail}${process.env.ADMIN_PASSWORD ? '' : ' / password: ' + pw + '  (change it after logging in)'}`);
     }
 
     // The marketplace's own store, so the admin can sell products directly (0% commission)

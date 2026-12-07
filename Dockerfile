@@ -7,10 +7,11 @@ ENV NODE_ENV=production \
     UPLOAD_DIR=/var/data/uploads \
     PORT=3000
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev
 COPY . .
-RUN mkdir -p /var/data/uploads && chown -R node:node /var/data /app/public/img
-USER node
+# Runs as the container's default user so it can write to a disk mounted at /var/data
+# (mounted disks on Render and Railway belong to root, which a restricted user cannot write to).
+RUN mkdir -p /var/data/uploads
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:3000/health || exit 1
 CMD ["node", "--disable-warning=ExperimentalWarning", "server.js"]

@@ -4,9 +4,15 @@ const path = require('path');
 const fs = require('fs');
 
 const dbPath = process.env.DATABASE_PATH || path.join(__dirname, '..', 'data', 'mall.db');
-fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-
-const db = new DatabaseSync(dbPath);
+let db;
+try {
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  db = new DatabaseSync(dbPath);
+} catch (err) {
+  console.error(`Cannot open the database at ${dbPath}: ${err.message}`);
+  console.error('Check that DATABASE_PATH points to a folder the app can write to (on Render: a disk mounted at /var/data).');
+  process.exit(1);
+}
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 
 db.exec(`

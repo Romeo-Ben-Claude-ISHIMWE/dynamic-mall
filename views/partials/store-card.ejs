@@ -1,0 +1,7 @@
+<a href="/store/<%= s.slug %>" class="store-card">
+  <% if (s.logo) { %><img src="<%= s.logo %>" alt="" class="store-logo"><% } else { %><span class="store-logo store-initial"><%= s.name.charAt(0) %></span><% } %>
+  <span class="store-info">
+    <strong><%= s.name %></strong>
+    <small><%= typeof s.product_count !== 'undefined' ? s.product_count + ' ' + t('products').toLowerCase() : (s.address || '') %></small>
+  </span>
+</a>

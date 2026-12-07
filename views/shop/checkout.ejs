@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <h1 class="page-title"><%= t('checkout') %></h1>
+  <% if (errors.length) { %><div class="flash flash-error"><% for (const e of errors) { %><div><%= e %></div><% } %></div><% } %>
+  <form method="post" action="/checkout" class="cart-layout">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="panel">
+      <h2><%= t('delivery_details') %></h2>
+      <div class="form-grid">
+        <label><%= t('full_name') %><input name="name" value="<%= form.name %>" required maxlength="100" autocomplete="name"></label>
+        <label><%= t('phone') %><input name="phone" value="<%= form.phone %>" required placeholder="07XX XXX XXX" inputmode="tel" autocomplete="tel"></label>
+        <label><%= t('district') %>
+          <select name="district" required>
+            <option value=""><%= t('choose') %></option>
+            <% for (const d of ['Gasabo','Kicukiro','Nyarugenge','Other']) { %><option <%= form.district === d ? 'selected' : '' %>><%= d %></option><% } %>
+          </select>
+        </label>
+        <label class="span2"><%= t('address') %><input name="address" value="<%= form.address %>" required maxlength="300" placeholder="KG 11 Ave, near ..." autocomplete="street-address"></label>
+        <label class="span2"><%= t('notes') %><textarea name="notes" rows="2" maxlength="300"><%= form.notes %></textarea></label>
+      </div>
+      <h2><%= t('payment_method') %></h2>
+      <label class="pay-option"><input type="radio" name="payment_method" value="flutterwave" <%= form.payment_method !== 'cash' ? 'checked' : '' %>>
+        <span><strong><%= t('pay_online') %></strong><small class="muted">Secure payment by Flutterwave</small></span></label>
+      <label class="pay-option"><input type="radio" name="payment_method" value="cash" <%= form.payment_method === 'cash' ? 'checked' : '' %>>
+        <span><strong><%= t('pay_cash') %></strong><small class="muted">Pay the rider in cash or MoMo when your order arrives</small></span></label>
+    </div>
+    <aside class="summary">
+      <% for (const l of lines) { %>
+        <div class="row small"><span><%= l.qty %> × <%= l.product.name %><% if (l.size) { %> (<%= l.size %>)<% } %></span><span><%= money(l.lineTotal) %></span></div>
+      <% } %>
+      <hr>
+      <div class="row"><span><%= t('subtotal') %></span><span><%= money(subtotal) %></span></div>
+      <div class="row"><span><%= t('delivery') %></span><span><%= deliveryFee ? money(deliveryFee) : t('free') %></span></div>
+      <div class="row total"><span><%= t('total') %></span><span><%= money(total) %></span></div>
+      <button class="btn btn-block"><%= t('place_order') %></button>
+    </aside>
+  </form>
+</div>
+<%- include('../partials/footer') %>

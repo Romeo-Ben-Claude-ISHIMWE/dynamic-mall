@@ -1,0 +1,35 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'vendor' }) %>
+  <section class="dash-main">
+    <div class="list-head"><h1 class="page-title"><%= t('products') %></h1><a href="/vendor/products/new" class="btn">+ Add product</a></div>
+    <% if (!products.length) { %>
+      <div class="empty"><div class="empty-icon">🏷️</div><p>No products yet. Add your first one.</p><a href="/vendor/products/new" class="btn">+ Add product</a></div>
+    <% } else { %>
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th></th><th>Name</th><th>Price</th><th>Stock</th><th>Sold</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <% for (const p of products) { %>
+          <tr>
+            <td><img src="<%= p.image %>" alt="" class="thumb"></td>
+            <td><strong><%= p.name %></strong><br><small class="muted"><%= p.cat_name || '—' %></small></td>
+            <td><%= money(p.price) %><% if (p.compare_price) { %><br><s class="muted small"><%= money(p.compare_price) %></s><% } %></td>
+            <td class="<%= p.stock <= 3 ? 'error-text' : '' %>"><%= p.stock %></td>
+            <td><%= p.sales_count %></td>
+            <td><span class="pill <%= p.active ? 'st-delivered' : 'st-cancelled' %>"><%= p.active ? 'Live' : 'Hidden' %></span></td>
+            <td class="actions">
+              <a href="/vendor/products/<%= p.id %>/edit" class="btn btn-sm btn-outline">Edit</a>
+              <form method="post" action="/vendor/products/<%= p.id %>/delete" data-confirm="Delete this product?">
+                <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

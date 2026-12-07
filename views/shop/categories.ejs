@@ -1,0 +1,14 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <h1 class="page-title"><%= t('categories') %></h1>
+  <div class="cat-grid">
+    <% for (const c of categories) { %>
+      <a href="/category/<%= c.slug %>" class="cat-tile">
+        <span class="cat-icon big"><%= c.icon %></span>
+        <strong><%= catName(c) %></strong>
+        <small class="muted"><%= c.product_count %> <%= t('items') %></small>
+      </a>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

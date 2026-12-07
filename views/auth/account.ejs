@@ -1,0 +1,22 @@
+<%- include('../partials/header') %>
+<div class="wrap narrow">
+  <h1 class="page-title"><%= t('account') %></h1>
+  <form method="post" action="/account" class="panel">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-grid">
+      <label><%= t('full_name') %><input name="name" value="<%= user.name %>" required></label>
+      <label><%= t('phone') %><input name="phone" value="<%= user.phone || '' %>"></label>
+      <label class="span2"><%= t('email') %><input value="<%= user.email %>" disabled></label>
+      <label>Current password<input type="password" name="current_password" autocomplete="current-password"></label>
+      <label>New password<input type="password" name="new_password" minlength="8" autocomplete="new-password"><small class="muted">Leave empty to keep your password</small></label>
+    </div>
+    <button class="btn"><%= t('save') %></button>
+  </form>
+  <div class="link-list">
+    <a href="/orders"><%= t('my_orders') %> →</a>
+    <a href="/favorites"><%= t('favorites') %> →</a>
+    <% if (myStore) { %><a href="/vendor"><%= t('vendor_dashboard') %> →</a><% } else { %><a href="/sell"><%= t('open_store') %> →</a><% } %>
+    <% if (user.role === 'admin') { %><a href="/admin"><%= t('admin_panel') %> →</a><% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

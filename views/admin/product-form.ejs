@@ -1,0 +1,54 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <div class="list-head">
+      <h1 class="page-title"><%= title %></h1>
+      <% if (product.id) { %><a href="/product/<%= product.id %>/<%= product.slug %>" class="btn btn-sm btn-ghost">View in shop →</a><% } %>
+    </div>
+    <% if (errors.length) { %><div class="flash flash-error"><% for (const e of errors) { %><div><%= e %></div><% } %></div><% } %>
+    <form method="post" enctype="multipart/form-data" class="panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid">
+        <label class="span2">Store
+          <select name="store_id" required>
+            <option value="">Choose the store…</option>
+            <% for (const s of stores) { %><option value="<%= s.id %>" <%= Number(product.store_id) === s.id ? 'selected' : '' %>><%= s.name %><%= s.owner_role === 'admin' ? ' (your own store)' : '' %><%= s.status !== 'approved' ? ' — ' + s.status : '' %></option><% } %>
+          </select>
+        </label>
+        <label class="span2">Product name<input name="name" value="<%= product.name || '' %>" required maxlength="120"></label>
+        <label>Price (RWF)<input type="number" name="price" value="<%= product.price || '' %>" required min="100" step="50"></label>
+        <label>Old price (RWF, optional)<input type="number" name="compare_price" value="<%= product.compare_price || '' %>" min="0" step="50"><small class="muted">Higher than the price shows a sale badge</small></label>
+        <label>Stock quantity<input type="number" name="stock" value="<%= product.stock != null ? product.stock : '' %>" required min="0"></label>
+        <label>Category
+          <select name="category_id">
+            <option value="">—</option>
+            <% for (const c of categories) { %><option value="<%= c.id %>" <%= Number(product.category_id) === c.id ? 'selected' : '' %>><%= c.icon %> <%= c.name %></option><% } %>
+          </select>
+        </label>
+        <label>Sizes (optional)<input name="sizes" value="<%= product.sizes || '' %>" placeholder="38,39,40,41 or S,M,L,XL"><small class="muted">Separate with commas</small></label>
+        <label>Colors (optional)<input name="colors" value="<%= product.colors || '' %>" placeholder="Black,White"><small class="muted">Separate with commas</small></label>
+        <label class="span2">Description<textarea name="description" rows="5" maxlength="4000"><%= product.description || '' %></textarea></label>
+        <label class="span2">Photo (JPG, PNG or WebP, max 3 MB)
+          <% if (product.image) { %><img src="<%= product.image %>" alt="" class="thumb lg"><small class="muted">Choose a new file to replace it</small><% } %>
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" <%= product.image ? '' : 'required' %>>
+        </label>
+        <label class="check"><input type="checkbox" name="active" value="1" <%= product.active ? 'checked' : '' %>> Visible to customers</label>
+        <label class="check"><input type="checkbox" name="featured" value="1" <%= product.featured ? 'checked' : '' %>> Feature on the home page</label>
+      </div>
+      <% if (typeof sold !== 'undefined' && sold) { %><p class="muted small"><%= sold %> sold so far. Price changes apply to new orders only.</p><% } %>
+      <div class="form-actions">
+        <button class="btn"><%= t('save') %></button>
+        <% if (!product.id) { %><button class="btn btn-outline" name="again" value="1">Save and add another</button><% } %>
+        <a href="/admin/products" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+    <% if (product.id) { %>
+      <form method="post" action="/admin/products/<%= product.id %>/delete" data-confirm="Delete this product? If it has orders it will be hidden instead.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-outline danger btn-sm">Delete product</button>
+      </form>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

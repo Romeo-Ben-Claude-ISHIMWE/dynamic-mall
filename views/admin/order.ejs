@@ -1,0 +1,70 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <div class="list-head">
+      <h1 class="page-title">Order #<%= order.code %></h1>
+      <span class="pill big st-<%= order.status %>"><%= t('st_' + order.status) %></span>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <h2>Customer</h2>
+        <p><strong><%= order.customer_name %></strong><br><a href="tel:<%= order.phone %>"><%= order.phone %></a> · <%= order.email %><br><%= order.address %><% if (order.district) { %>, <%= order.district %><% } %></p>
+        <% if (order.notes) { %><p class="muted">Note: <%= order.notes %></p><% } %>
+        <p>Payment: <strong><%= order.payment_method === 'cash' ? 'Cash on delivery' : 'Flutterwave' %></strong> · <span class="pill ps-<%= order.payment_status %>"><%= order.payment_status %></span>
+          <% if (order.flw_transaction_id) { %><br><small class="muted">Transaction ID: <%= order.flw_transaction_id %></small><% } %></p>
+      </div>
+      <div class="panel">
+        <h2>Update status</h2>
+        <% if (order.status === 'cancelled') { %><p class="muted">This order is cancelled.</p><% } else { %>
+        <form method="post" action="/admin/orders/<%= order.code %>/status">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label>New status
+            <select name="status">
+              <% for (const s of STATUSES) { %><option value="<%= s %>" <%= order.status === s ? 'selected' : '' %>><%= t('st_' + s) %></option><% } %>
+            </select>
+          </label>
+          <label>Note to customer (optional)<input name="note" maxlength="200" placeholder="e.g. Rider Jean, 078..."></label>
+          <button class="btn btn-block">Update & notify customer</button>
+        </form>
+        <% } %>
+        <% if (order.payment_status === 'paid' && order.payment_method === 'flutterwave') { %>
+          <form method="post" action="/admin/orders/<%= order.code %>/refunded" data-confirm="Only do this after refunding in the Flutterwave dashboard. Continue?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="link-btn danger">Mark as refunded</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Items (pickup list)</h2>
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th></th><th>Item</th><th>Store</th><th>Qty</th><th>Price</th><th>Vendor</th></tr></thead>
+        <tbody>
+        <% for (const it of items) { %>
+          <tr>
+            <td><img src="<%= it.image %>" alt="" class="thumb"></td>
+            <td><%= it.name %><% if (it.size) { %><br><small><%= t('size') %> <%= it.size %></small><% } %><% if (it.color) { %> <small>· <%= it.color %></small><% } %></td>
+            <td><%= it.store_name %><br><small class="muted"><%= it.store_phone || '' %> · <%= it.store_address || '' %></small></td>
+            <td><%= it.qty %></td>
+            <td><%= money(it.price * it.qty) %><br><small class="muted"><%= it.commission_rate %>% fee</small></td>
+            <td><span class="pill <%= it.vendor_status === 'ready' ? 'st-delivered' : 'st-processing' %>"><%= it.vendor_status %></span></td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+      </div>
+      <div class="row"><span>Subtotal</span><span><%= money(order.subtotal) %></span></div>
+      <div class="row"><span>Delivery</span><span><%= money(order.delivery_fee) %></span></div>
+      <div class="row total"><span>Total</span><span><%= money(order.total) %></span></div>
+    </div>
+    <div class="panel">
+      <h2>History</h2>
+      <ul class="timeline">
+        <% for (const e of events.slice().reverse()) { %><li><strong><%= t('st_' + e.status) %></strong><% if (e.note) { %> — <%= e.note %><% } %><br><small class="muted"><%= e.created_at %> UTC</small></li><% } %>
+      </ul>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %>

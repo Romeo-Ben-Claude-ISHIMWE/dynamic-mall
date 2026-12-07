@@ -1,0 +1,18 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <h1 class="page-title"><%= t('admin_panel') %></h1>
+    <div class="stats">
+      <div class="stat"><small>Paid revenue</small><strong><%= money(stats.revenue) %></strong><span class="muted small">Your commission: <%= money(stats.commission) %></span></div>
+      <div class="stat"><small>Open orders</small><strong><%= stats.openOrders %></strong><span class="muted small"><%= stats.today %> placed today</span></div>
+      <div class="stat"><small>Stores</small><strong><%= stats.stores %></strong><span class="muted small <%= stats.pendingStores ? 'error-text' : '' %>"><a href="/admin/vendors"><%= stats.pendingStores %> waiting for approval</a></span></div>
+      <div class="stat"><small>Customers</small><strong><%= stats.users %></strong><span class="muted small"><%= stats.products %> live products</span></div>
+    </div>
+    <div class="panel">
+      <div class="section-head"><h2>Latest orders</h2><a href="/admin/orders">All orders →</a></div>
+      <%- include('order-table', { orders: recent }) %>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %>

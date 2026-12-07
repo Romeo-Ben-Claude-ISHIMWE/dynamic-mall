@@ -1,0 +1,44 @@
+</main>
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a href="/" class="brand"><span class="brand-mark">D</span><span class="brand-name"><%= siteName %></span></a>
+      <p class="muted"><%= t('footer_about') %></p>
+      <p class="muted"><%= t('language') %>:
+        <% for (const [code, label] of Object.entries(LANGS)) { %><a href="<%= urlWithLang(code) %>" class="<%= code === lang ? 'on' : '' %>"><%= label %></a> <% } %>
+      </p>
+      <% if (supportPhone) { %><p><a href="tel:<%= supportPhone %>"><%= supportPhone %></a></p><% } %>
+      <% if (supportEmail) { %><p><a href="mailto:<%= supportEmail %>"><%= supportEmail %></a></p><% } %>
+    </div>
+    <div>
+      <h4><%= t('shop') %></h4>
+      <a href="/categories"><%= t('categories') %></a>
+      <a href="/offers"><%= t('offers') %></a>
+      <a href="/trending"><%= t('trending') %></a>
+      <a href="/new"><%= t('new_arrivals') %></a>
+      <a href="/stores"><%= t('stores') %></a>
+    </div>
+    <div>
+      <h4><%= t('account') %></h4>
+      <a href="/orders"><%= t('my_orders') %></a>
+      <a href="/favorites"><%= t('favorites') %></a>
+      <a href="/notifications"><%= t('notifications') %></a>
+      <a href="/sell"><%= t('sell_on') %></a>
+    </div>
+    <div>
+      <h4><%= t('company') %></h4>
+      <a href="/support"><%= t('help') %></a>
+      <a href="/contact">Contact</a>
+      <a href="/faq">FAQ</a>
+      <a href="/returns">Return policy</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© <%= new Date().getFullYear() %> <%= siteName %> · Kigali, Rwanda</span>
+    <span><%= t('we_accept') %></span>
+  </div>
+</footer>
+</body>
+</html>

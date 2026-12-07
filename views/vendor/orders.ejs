@@ -1,0 +1,35 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'vendor' }) %>
+  <section class="dash-main">
+    <h1 class="page-title"><%= t('orders') %></h1>
+    <p class="muted">Paid orders and cash-on-delivery orders that include your products. Mark items <strong>Ready</strong> when they can be picked up by the rider.</p>
+    <% if (!orders.length) { %><div class="empty"><div class="empty-icon">📦</div><p>No orders yet.</p></div><% } %>
+    <% for (const o of orders) { %>
+      <div class="panel vendor-order">
+        <div class="list-head">
+          <div><strong>#<%= o.code %></strong> <small class="muted"><%= o.created_at.slice(0, 16) %> UTC</small></div>
+          <div><span class="pill st-<%= o.status %>"><%= t('st_' + o.status) %></span> <span class="pill ps-<%= o.payment_status %>"><%= o.payment_method === 'cash' && o.payment_status !== 'paid' ? t('pay_cash') : t('ps_' + o.payment_status) %></span></div>
+        </div>
+        <p class="small"><%= o.customer_name %> · <%= o.district || '' %> — <span class="muted"><%= o.address %></span></p>
+        <% for (const it of o.items) { %>
+          <div class="cart-line compact">
+            <img src="<%= it.image %>" alt="">
+            <div class="cart-line-info"><span class="cart-line-name"><%= it.name %></span><small class="muted"><% if (it.size) { %><%= t('size') %> <%= it.size %> <% } %><% if (it.color) { %>· <%= it.color %><% } %></small></div>
+            <span><%= it.qty %> × <%= money(it.price) %></span>
+            <% if (o.status !== 'cancelled') { %>
+            <form method="post" action="/vendor/items/<%= it.id %>/status" class="status-form">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <select name="status" data-autosubmit aria-label="Item status">
+                <% for (const s of ['new','preparing','ready']) { %><option value="<%= s %>" <%= it.vendor_status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option><% } %>
+              </select>
+            </form>
+            <% } %>
+          </div>
+        <% } %>
+        <div class="row total small"><span>Your items</span><span><%= money(o.total) %></span></div>
+      </div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

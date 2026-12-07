@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <section class="store-hero">
+    <% if (store.logo) { %><img src="<%= store.logo %>" alt="" class="store-logo lg"><% } else { %><span class="store-logo lg store-initial"><%= store.name.charAt(0) %></span><% } %>
+    <div>
+      <h1><%= store.name %></h1>
+      <% if (store.description) { %><p class="muted"><%= store.description %></p><% } %>
+      <p class="muted small"><% if (store.address) { %>📍 <%= store.address %><% } %> <% if (store.phone) { %> · 📞 <a href="tel:<%= store.phone %>"><%= store.phone %></a><% } %></p>
+    </div>
+  </section>
+  <div class="list-head">
+    <p class="muted"><%= total %> <%= t('items') %></p>
+    <form method="get" class="inline-sort">
+      <label><%= t('sort_by') %>
+        <select name="sort" data-autosubmit>
+          <% for (const [val, key] of [['best','best_match'],['popular','popular'],['price_asc','lowest_price'],['price_desc','highest_price'],['new','newest']]) { %>
+            <option value="<%= val %>" <%= sort === val ? 'selected' : '' %>><%= t(key) %></option>
+          <% } %>
+        </select>
+      </label>
+    </form>
+  </div>
+  <% if (products.length) { %>
+    <div class="grid"><% for (const p of products) { %><%- include('../partials/card', { p, favs }) %><% } %></div>
+    <%- include('../partials/pager') %>
+  <% } else { %>
+    <div class="empty"><p><%= t('no_results') %></p></div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <h1 class="page-title">Orders</h1>
+    <form method="get" class="toolbar">
+      <input type="search" name="q" value="<%= q %>" placeholder="Order code, name or phone">
+      <select name="status" data-autosubmit>
+        <option value="">All statuses</option>
+        <% for (const s of STATUSES) { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= t('st_' + s) %></option><% } %>
+      </select>
+      <button class="btn btn-sm">Filter</button>
+    </form>
+    <div class="panel"><%- include('order-table', { orders }) %></div>
+  </section>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,68 @@
+<%- include('../partials/header') %>
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div>
+      <h1><%= t('hero_title') %></h1>
+      <p><%= t('hero_sub') %></p>
+      <form action="/search" method="get" class="hero-search">
+        <input type="search" name="q" placeholder="<%= t('search_placeholder') %>" aria-label="<%= t('search') %>">
+        <button class="btn"><%= t('search') %></button>
+      </form>
+      <div class="pay-chips"><span>MTN MoMo</span><span>Airtel Money</span><span>Visa</span><span>Mastercard</span><span><%= t('pay_cash') %></span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="bubble b1">👟</div><div class="bubble b2">📱</div><div class="bubble b3">🥑</div><div class="bubble b4">👗</div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="section">
+    <div class="section-head"><h2><%= t('shop_by_category') %></h2><a href="/categories"><%= t('see_all') %> →</a></div>
+    <div class="cat-row">
+      <% for (const c of categories) { %>
+        <a href="/category/<%= c.slug %>" class="cat-chip"><span class="cat-icon"><%= c.icon %></span><span><%= catName(c) %></span></a>
+      <% } %>
+    </div>
+  </section>
+
+  <% if (featured.length) { %>
+  <section class="section">
+    <div class="section-head"><h2><%= t('featured') %></h2></div>
+    <div class="grid"><% for (const p of featured) { %><%- include('../partials/card', { p, favs }) %><% } %></div>
+  </section>
+  <% } %>
+
+  <% if (offers.length) { %>
+  <section class="section">
+    <div class="section-head"><h2><%= t('offers') %></h2><a href="/offers"><%= t('see_all') %> →</a></div>
+    <div class="grid"><% for (const p of offers) { %><%- include('../partials/card', { p, favs }) %><% } %></div>
+  </section>
+  <% } %>
+
+  <section class="section">
+    <div class="section-head"><h2><%= t('trending') %></h2><a href="/trending"><%= t('see_all') %> →</a></div>
+    <div class="grid"><% for (const p of trending) { %><%- include('../partials/card', { p, favs }) %><% } %></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2><%= t('new_arrivals') %></h2><a href="/new"><%= t('see_all') %> →</a></div>
+    <div class="grid"><% for (const p of newest) { %><%- include('../partials/card', { p, favs }) %><% } %></div>
+  </section>
+
+  <% if (stores.length) { %>
+  <section class="section">
+    <div class="section-head"><h2><%= t('popular_stores') %></h2><a href="/stores"><%= t('see_all') %> →</a></div>
+    <div class="store-grid"><% for (const s of stores) { %><%- include('../partials/store-card', { s }) %><% } %></div>
+  </section>
+  <% } %>
+
+  <section class="sell-banner">
+    <div>
+      <h2><%= t('sell_on') %></h2>
+      <p><%= t('sell_pitch') %></p>
+    </div>
+    <a href="/sell" class="btn btn-light"><%= t('open_store') %></a>
+  </section>
+</div>
+<%- include('../partials/footer') %>

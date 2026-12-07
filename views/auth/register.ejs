@@ -1,0 +1,16 @@
+<%- include('../partials/header') %>
+<div class="wrap auth">
+  <form method="post" action="/register" class="panel auth-card">
+    <h1><%= t('register') %></h1>
+    <% if (errors.length) { %><div class="flash flash-error"><% for (const e of errors) { %><div><%= e %></div><% } %></div><% } %>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <label><%= t('full_name') %><input name="name" value="<%= form.name || '' %>" required autocomplete="name"></label>
+    <label><%= t('email') %><input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></label>
+    <label><%= t('phone') %><input name="phone" value="<%= form.phone || '' %>" placeholder="07XX XXX XXX" inputmode="tel" autocomplete="tel"></label>
+    <label><%= t('password') %><input type="password" name="password" required minlength="8" autocomplete="new-password"><small class="muted">8+ characters</small></label>
+    <button class="btn btn-block"><%= t('register') %></button>
+    <p class="muted center"><%= t('have_account') %> <a href="/login?next=<%= encodeURIComponent(next) %>"><%= t('login') %></a></p>
+  </form>
+</div>
+<%- include('../partials/footer') %>

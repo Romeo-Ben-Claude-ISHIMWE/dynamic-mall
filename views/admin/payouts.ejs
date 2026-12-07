@@ -1,0 +1,41 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <h1 class="page-title">Vendor payouts</h1>
+    <p class="muted">Customers pay into your Flutterwave account. Send each vendor what they are owed (sales minus commission) by MoMo or bank, then record it here so balances stay correct.</p>
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th>Store</th><th>Sales</th><th>Commission</th><th>Paid out</th><th>Owed</th><th>Record payout</th></tr></thead>
+        <tbody>
+        <% for (const s of stores) { %>
+          <tr>
+            <td><strong><%= s.name %></strong><% if (s.momo_number) { %><br><small>MoMo: <%= s.momo_number %></small><% } %></td>
+            <td><%= money(s.gross) %></td><td><%= money(s.commission) %></td><td><%= money(s.paid) %></td>
+            <td><strong><%= money(s.balance) %></strong></td>
+            <td>
+              <% if (s.balance > 0) { %>
+              <form method="post" action="/admin/payouts" class="inline-form" data-confirm="Record this payout? Make sure you have sent the money first.">
+                <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="store_id" value="<%= s.id %>">
+                <input type="number" name="amount" value="<%= s.balance %>" min="1" max="<%= s.balance %>" class="w-md" aria-label="Amount">
+                <input name="reference" placeholder="MoMo ref" class="w-md" aria-label="Reference">
+                <button class="btn btn-sm">Save</button>
+              </form>
+              <% } else { %><span class="muted">—</span><% } %>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+    </div>
+    <% if (history.length) { %>
+    <div class="panel">
+      <h2>History</h2>
+      <table class="table"><tbody>
+        <% for (const h of history) { %><tr><td><%= h.created_at.slice(0, 16) %></td><td><%= h.store_name %></td><td><%= money(h.amount) %></td><td class="muted"><%= h.reference || '' %></td></tr><% } %>
+      </tbody></table>
+    </div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

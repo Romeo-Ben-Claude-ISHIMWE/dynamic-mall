@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <div class="list-head">
+    <div>
+      <h1><%= heading %></h1>
+      <p class="muted"><%= total %> <%= t('items') %></p>
+    </div>
+  </div>
+
+  <% if (stores && stores.length) { %>
+    <div class="store-grid compact"><% for (const s of stores) { %><%- include('../partials/store-card', { s }) %><% } %></div>
+  <% } %>
+
+  <div class="list-layout">
+    <aside class="filters">
+      <form method="get" action="<%= path %>" id="filterForm">
+        <% if (typeof query.q === 'string') { %><input type="hidden" name="q" value="<%= query.q %>"><% } %>
+        <% if (typeof query.category === 'string') { %><input type="hidden" name="category" value="<%= query.category %>"><% } %>
+        <h3><%= t('sort_by') %></h3>
+        <% const sorts = [['best','best_match'],['popular','popular'],['price_asc','lowest_price'],['price_desc','highest_price'],['new','newest']]; %>
+        <% for (const [val, key] of sorts) { %>
+          <label class="radio"><input type="radio" name="sort" value="<%= val %>" <%= sort === val ? 'checked' : '' %> data-autosubmit> <%= t(key) %></label>
+        <% } %>
+        <h3><%= t('filter') %></h3>
+        <label class="check"><input type="checkbox" name="sale" value="1" <%= query.sale === '1' ? 'checked' : '' %> data-autosubmit> <%= t('on_sale_only') %></label>
+        <h3><%= t('price') %> (RWF)</h3>
+        <div class="price-range">
+          <input type="number" name="min" min="0" step="500" value="<%= typeof query.min === 'string' ? query.min : '' %>" placeholder="0" aria-label="Min">
+          <span><%= t('to') %></span>
+          <input type="number" name="max" min="0" step="500" value="<%= typeof query.max === 'string' ? query.max : '' %>" placeholder="∞" aria-label="Max">
+        </div>
+        <button class="btn btn-block"><%= t('apply') %></button>
+      </form>
+    </aside>
+    <section>
+      <% if (products.length) { %>
+        <div class="grid"><% for (const p of products) { %><%- include('../partials/card', { p, favs }) %><% } %></div>
+        <%- include('../partials/pager') %>
+      <% } else { %>
+        <div class="empty"><div class="empty-icon">🔍</div><p><%= t('no_results') %></p><a href="/" class="btn"><%= t('continue_shopping') %></a></div>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/footer') %>

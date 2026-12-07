@@ -1,0 +1,21 @@
+<%- include('../partials/header') %>
+<div class="wrap narrow">
+  <h1 class="page-title"><%= t('my_orders') %></h1>
+  <% if (!orders.length) { %>
+    <div class="empty"><div class="empty-icon">📦</div><p><%= t('no_orders') %></p><a href="/" class="btn"><%= t('continue_shopping') %></a></div>
+  <% } else { %>
+    <div class="order-list">
+      <% for (const o of orders) { %>
+        <a href="/orders/<%= o.code %>" class="order-row">
+          <div><strong>#<%= o.code %></strong><small class="muted"><%= o.created_at.slice(0, 16) %> · <%= o.item_count %> <%= t('items') %></small></div>
+          <div class="order-row-right">
+            <strong><%= money(o.total) %></strong>
+            <span class="pill st-<%= o.status %>"><%= t('st_' + o.status) %></span>
+            <% if (o.payment_method === 'flutterwave' && o.payment_status !== 'paid' && o.status !== 'cancelled') { %><span class="pill ps-<%= o.payment_status %>"><%= t('ps_' + o.payment_status) %></span><% } %>
+          </div>
+        </a>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

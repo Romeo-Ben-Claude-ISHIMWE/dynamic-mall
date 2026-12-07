@@ -1,0 +1,37 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <section class="sell-hero">
+    <div>
+      <h1><%= t('sell_on') %></h1>
+      <p><%= t('sell_pitch') %></p>
+      <ul class="ticks">
+        <li>Free to join. We only take a small commission on each sale.</li>
+        <li>Customers pay by MoMo, Airtel Money, card or cash. You get paid out to your MoMo.</li>
+        <li>Add products with photos, sizes, colors and stock from your phone.</li>
+        <li>See your orders and earnings in one dashboard.</li>
+      </ul>
+    </div>
+    <% if (!user) { %>
+      <div class="panel">
+        <h2>Start in 2 steps</h2>
+        <p>1. Create a free account &nbsp; 2. Tell us about your store</p>
+        <a href="/register?next=/sell" class="btn btn-block"><%= t('register') %></a>
+        <a href="/login?next=/sell" class="btn btn-ghost btn-block"><%= t('login') %></a>
+      </div>
+    <% } else { %>
+      <form method="post" action="/sell" class="panel">
+        <h2><%= t('open_store') %></h2>
+        <% if (errors.length) { %><div class="flash flash-error"><% for (const e of errors) { %><div><%= e %></div><% } %></div><% } %>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Store name<input name="name" value="<%= form.name || '' %>" required maxlength="80"></label>
+        <label>What do you sell?<textarea name="description" rows="3" maxlength="1000"><%= form.description || '' %></textarea></label>
+        <label>Store phone<input name="phone" value="<%= form.phone || user.phone || '' %>" required inputmode="tel"></label>
+        <label>Store address<input name="address" value="<%= form.address || '' %>" placeholder="e.g. KN 4 Ave, Kigali"></label>
+        <label>MoMo number for payouts<input name="momo_number" value="<%= form.momo_number || '' %>" placeholder="078X XXX XXX" inputmode="tel"></label>
+        <label class="check"><input type="checkbox" name="agree" value="1" required> I agree to the <a href="/terms" target="_blank">seller terms</a></label>
+        <button class="btn btn-block">Submit application</button>
+      </form>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

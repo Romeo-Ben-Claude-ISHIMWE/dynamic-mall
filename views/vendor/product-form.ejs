@@ -1,0 +1,34 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'vendor' }) %>
+  <section class="dash-main">
+    <h1 class="page-title"><%= title %></h1>
+    <% if (errors.length) { %><div class="flash flash-error"><% for (const e of errors) { %><div><%= e %></div><% } %></div><% } %>
+    <form method="post" enctype="multipart/form-data" class="panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid">
+        <label class="span2">Product name<input name="name" value="<%= product.name || '' %>" required maxlength="120"></label>
+        <label>Price (RWF)<input type="number" name="price" value="<%= product.price || '' %>" required min="100" step="50"></label>
+        <label>Old price (RWF, optional)<input type="number" name="compare_price" value="<%= product.compare_price || '' %>" min="0" step="50"><small class="muted">Set higher than the price to show a sale badge</small></label>
+        <label>Stock quantity<input type="number" name="stock" value="<%= product.stock != null ? product.stock : '' %>" required min="0"></label>
+        <label>Category
+          <select name="category_id">
+            <option value="">—</option>
+            <% for (const c of categories) { %><option value="<%= c.id %>" <%= product.category_id === c.id ? 'selected' : '' %>><%= c.icon %> <%= c.name %></option><% } %>
+          </select>
+        </label>
+        <label>Sizes (optional)<input name="sizes" value="<%= product.sizes || '' %>" placeholder="38,39,40,41 or S,M,L,XL"><small class="muted">Separate with commas</small></label>
+        <label>Colors (optional)<input name="colors" value="<%= product.colors || '' %>" placeholder="Black,White"><small class="muted">Separate with commas</small></label>
+        <label class="span2">Description<textarea name="description" rows="5" maxlength="4000"><%= product.description || '' %></textarea></label>
+        <label class="span2">Photo (JPG, PNG or WebP, max 3 MB)
+          <% if (product.image) { %><img src="<%= product.image %>" alt="" class="thumb lg"><% } %>
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" <%= product.image ? '' : 'required' %>>
+        </label>
+        <label class="check span2"><input type="checkbox" name="active" value="1" <%= product.active ? 'checked' : '' %>> Visible to customers</label>
+      </div>
+      <button class="btn"><%= t('save') %></button>
+      <a href="/vendor/products" class="btn btn-ghost">Cancel</a>
+    </form>
+  </section>
+</div>
+<%- include('../partials/footer') %>

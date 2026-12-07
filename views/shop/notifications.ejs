@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<div class="wrap narrow">
+  <h1 class="page-title"><%= t('notifications') %></h1>
+  <% if (items.length) { %>
+    <ul class="notes">
+      <% for (const n of items) { %>
+        <li class="<%= n.is_read ? '' : 'unread' %>">
+          <% if (n.link) { %><a href="<%= n.link %>"><%= n.message %></a><% } else { %><span><%= n.message %></span><% } %>
+          <time class="muted small"><%= n.created_at %> UTC</time>
+        </li>
+      <% } %>
+    </ul>
+  <% } else { %>
+    <div class="empty"><div class="empty-icon">🔔</div><p><%= t('empty_notifications') %></p></div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

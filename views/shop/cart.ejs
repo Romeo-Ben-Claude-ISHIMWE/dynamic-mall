@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <h1 class="page-title"><%= t('your_cart') %></h1>
+  <% if (!lines.length) { %>
+    <div class="empty"><div class="empty-icon">🛒</div><p><%= t('cart_empty') %></p><a href="/" class="btn"><%= t('continue_shopping') %></a></div>
+  <% } else { %>
+  <div class="cart-layout">
+    <div class="cart-lines">
+      <% lines.forEach((l, i) => { %>
+        <div class="cart-line">
+          <a href="/product/<%= l.product.id %>/<%= l.product.slug %>"><img src="<%= l.product.image %>" alt=""></a>
+          <div class="cart-line-info">
+            <a href="/product/<%= l.product.id %>/<%= l.product.slug %>" class="cart-line-name"><%= l.product.name %></a>
+            <small class="muted"><%= l.product.store_name %><% if (l.size) { %> · <%= t('size') %> <%= l.size %><% } %><% if (l.color) { %> · <%= l.color %><% } %></small>
+            <% if (l.overStock) { %><small class="error-text">Only <%= l.product.stock %> left — please reduce the quantity.</small><% } %>
+            <strong><%= money(l.product.price) %></strong>
+          </div>
+          <div class="cart-line-actions">
+            <form method="post" action="/cart/update" class="qty-form">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="index" value="<%= i %>">
+              <input type="number" name="qty" value="<%= l.qty %>" min="0" max="50" aria-label="<%= t('quantity') %>" data-autosubmit>
+              <noscript><button class="btn btn-sm btn-outline"><%= t('update') %></button></noscript>
+            </form>
+            <form method="post" action="/cart/remove">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="index" value="<%= i %>">
+              <button class="link-btn danger"><%= t('remove') %></button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+    <aside class="summary">
+      <div class="row"><span><%= t('subtotal') %></span><span><%= money(subtotal) %></span></div>
+      <div class="row"><span><%= t('delivery') %></span><span><%= deliveryFee ? money(deliveryFee) : t('free') %></span></div>
+      <% if (freeOver && deliveryFee) { %><p class="muted small">Free delivery on orders over <%= money(freeOver) %>.</p><% } %>
+      <div class="row total"><span><%= t('total') %></span><span><%= money(total) %></span></div>
+      <a href="/checkout" class="btn btn-block <%= lines.some(l => l.overStock) ? 'disabled' : '' %>"><%= t('checkout') %></a>
+      <a href="/" class="btn btn-ghost btn-block"><%= t('continue_shopping') %></a>
+    </aside>
+  </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

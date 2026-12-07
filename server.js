@@ -1,0 +1,82 @@
+require('dotenv').config({ quiet: true });
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const express = require('express');
+const session = require('express-session');
+const helmet = require('helmet');
+
+require('./src/db');
+const { SqliteStore, locals, csrfCheck } = require('./src/middleware');
+const { seed } = require('./src/seed');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const isProd = process.env.NODE_ENV === 'production';
+
+if (isProd && !process.env.SESSION_SECRET) {
+  console.error('SESSION_SECRET is required in production. Set it in your .env file.');
+  process.exit(1);
+}
+
+fs.mkdirSync(path.join(__dirname, 'uploads'), { recursive: true });
+seed();
+
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.set('trust proxy', 1);
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
+      formAction: ["'self'", 'https://checkout.flutterwave.com', 'https://*.flutterwave.com'],
+      upgradeInsecureRequests: isProd ? [] : null,
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+}));
+
+app.use('/public', express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0 }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: isProd ? '7d' : 0 }));
+
+// Flutterwave webhook: JSON body, no session or CSRF (verified by secret hash instead)
+app.use('/payments/webhook', express.json({ limit: '1mb' }), require('./routes/webhook'));
+
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(session({
+  store: new SqliteStore(),
+  secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+  resave: false,
+  saveUninitialized: true,
+  cookie: { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: 30 * 864e5 },
+}));
+app.use(locals);
+
+// Multipart forms (image uploads) check CSRF inside their routes, after the file is parsed.
+app.use((req, res, next) => (req.is('multipart/form-data') ? next() : csrfCheck(req, res, next)));
+
+app.use(require('./routes/auth'));
+app.use(require('./routes/shop'));
+app.use(require('./routes/cart'));
+app.use(require('./routes/payments'));
+app.use(require('./routes/vendor'));
+app.use('/admin', require('./routes/admin'));
+
+app.get('/health', (req, res) => res.json({ ok: true }));
+
+app.use((req, res) => res.status(404).render('error', { title: 'Page not found', message: 'We could not find that page.' }));
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  const message = err.code === 'LIMIT_FILE_SIZE' ? 'That image is too big (max 3 MB).' : (err.expose ? err.message : 'Something went wrong. Please try again.');
+  res.status(err.status || 500).render('error', { title: 'Error', message });
+});
+
+app.listen(PORT, () => {
+  console.log(`Dynamic Mall running on http://localhost:${PORT}`);
+  if (!process.env.FLW_SECRET_KEY) console.log('Payments: DEMO mode (add FLW_SECRET_KEY to .env for real Flutterwave payments)');
+});

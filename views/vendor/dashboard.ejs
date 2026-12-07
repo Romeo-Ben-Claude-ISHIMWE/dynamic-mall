@@ -1,0 +1,36 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'vendor' }) %>
+  <section class="dash-main">
+    <div class="list-head"><h1 class="page-title"><%= t('vendor_dashboard') %></h1><a href="/vendor/products/new" class="btn">+ Add product</a></div>
+    <div class="stats">
+      <div class="stat"><small>Balance owed to you</small><strong><%= money(balance.balance) %></strong><span class="muted small">Paid out so far: <%= money(balance.paid) %></span></div>
+      <div class="stat"><small>Total sales</small><strong><%= money(balance.gross) %></strong><span class="muted small">Commission (<%= rate %>%): <%= money(balance.commission) %></span></div>
+      <div class="stat"><small>Orders</small><strong><%= stats.orders %></strong><span class="muted small"><%= stats.toPrepare %> item(s) to prepare</span></div>
+      <div class="stat"><small><%= t('products') %></small><strong><%= stats.products %></strong><span class="muted small <%= stats.lowStock ? 'error-text' : '' %>"><%= stats.lowStock %> low on stock</span></div>
+    </div>
+    <div class="panel">
+      <div class="section-head"><h2>Recent orders</h2><a href="/vendor/orders">All orders →</a></div>
+      <% if (!recent.length) { %><p class="muted">No orders yet. Share your store link: <code>/store/<%= myStore.slug %></code></p><% } else { %>
+      <table class="table">
+        <thead><tr><th>Order</th><th>Item</th><th>Qty</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          <% for (const r of recent) { %>
+            <tr><td>#<%= r.code %></td><td><%= r.name %><% if (r.size) { %> (<%= r.size %>)<% } %></td><td><%= r.qty %></td><td><%= money(r.price * r.qty) %></td>
+            <td><span class="pill st-<%= r.status %>"><%= t('st_' + r.status) %></span></td></tr>
+          <% } %>
+        </tbody>
+      </table>
+      <% } %>
+    </div>
+    <% if (payouts.length) { %>
+    <div class="panel">
+      <h2>Payouts received</h2>
+      <table class="table"><tbody>
+        <% for (const p of payouts) { %><tr><td><%= p.created_at.slice(0, 10) %></td><td><%= money(p.amount) %></td><td class="muted"><%= p.reference || '' %></td></tr><% } %>
+      </tbody></table>
+    </div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

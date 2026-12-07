@@ -1,0 +1,85 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <div class="list-head">
+      <h1 class="page-title">Products <small class="muted">(<%= total %>)</small></h1>
+      <a href="/admin/products/new<%= f.store ? '?store=' + f.store : '' %>" class="btn">+ Add product</a>
+    </div>
+
+    <form method="get" class="toolbar">
+      <input type="search" name="q" value="<%= f.q %>" placeholder="Search products" aria-label="Search products">
+      <select name="store" data-autosubmit aria-label="Store">
+        <option value="">All stores</option>
+        <% for (const s of stores) { %><option value="<%= s.id %>" <%= f.store === s.id ? 'selected' : '' %>><%= s.name %><%= s.status !== 'approved' ? ' (' + s.status + ')' : '' %></option><% } %>
+      </select>
+      <select name="category" data-autosubmit aria-label="Category">
+        <option value="">All categories</option>
+        <% for (const c of categories) { %><option value="<%= c.id %>" <%= f.category === c.id ? 'selected' : '' %>><%= c.icon %> <%= c.name %></option><% } %>
+      </select>
+      <select name="status" data-autosubmit aria-label="Status">
+        <option value="">Any status</option>
+        <% for (const [v, l] of [['live','Live'],['hidden','Hidden'],['featured','Featured'],['sale','On sale'],['low','Low stock (3 or less)']]) { %>
+          <option value="<%= v %>" <%= f.status === v ? 'selected' : '' %>><%= l %></option>
+        <% } %>
+      </select>
+      <button class="btn btn-sm">Filter</button>
+    </form>
+
+    <% if (!products.length) { %>
+      <div class="empty"><div class="empty-icon">🏷️</div><p>No products match.</p><a href="/admin/products/new" class="btn">+ Add product</a></div>
+    <% } else { %>
+    <form method="post" action="/admin/products/bulk" class="panel" id="bulkForm">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="back" value="<%= path + (Object.keys(query).length ? '?' + new URLSearchParams(Object.entries(query).filter(([k, v]) => typeof v === 'string')).toString() : '') %>">
+      <div class="bulkbar">
+        <label class="check"><input type="checkbox" data-checkall> Select all</label>
+        <select name="action" aria-label="Bulk action" data-bulk-action>
+          <option value="">With selected…</option>
+          <option value="show">Show to customers</option>
+          <option value="hide">Hide from customers</option>
+          <option value="feature">Feature on home page</option>
+          <option value="unfeature">Remove from featured</option>
+          <option value="discount">Put on sale (% off)</option>
+          <option value="end_sale">End sale (back to old price)</option>
+          <option value="category">Move to category</option>
+          <option value="delete">Delete</option>
+        </select>
+        <input type="number" name="percent" min="1" max="90" placeholder="% off" class="w-sm" data-show-for="discount" hidden aria-label="Percent off">
+        <select name="category_id" data-show-for="category" hidden aria-label="Category">
+          <% for (const c of categories) { %><option value="<%= c.id %>"><%= c.icon %> <%= c.name %></option><% } %>
+        </select>
+        <button class="btn btn-sm">Apply</button>
+      </div>
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th></th><th></th><th>Product</th><th>Store</th><th>Price</th><th>Stock</th><th>Sold</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <% for (const p of products) { %>
+          <tr>
+            <td><input type="checkbox" name="ids" value="<%= p.id %>" aria-label="Select <%= p.name %>"></td>
+            <td><img src="<%= p.image %>" alt="" class="thumb"></td>
+            <td><strong><%= p.name %></strong><br><small class="muted"><%= p.cat_name || 'No category' %><% if (p.sizes) { %> · <%= p.sizes %><% } %></small></td>
+            <td><a href="/admin/vendors/<%= p.store_id %>"><%= p.store_name %></a><% if (p.store_status !== 'approved') { %><br><span class="pill st-cancelled"><%= p.store_status %></span><% } %></td>
+            <td class="nowrap"><%= money(p.price) %><% if (p.compare_price) { %><br><s class="muted small"><%= money(p.compare_price) %></s><% } %></td>
+            <td class="<%= p.stock <= 3 ? 'error-text' : '' %>"><%= p.stock %></td>
+            <td><%= p.sales_count %></td>
+            <td>
+              <span class="pill <%= p.active ? 'st-delivered' : 'st-cancelled' %>"><%= p.active ? 'Live' : 'Hidden' %></span>
+              <% if (p.featured) { %><span class="pill st-confirmed">Featured</span><% } %>
+            </td>
+            <td class="actions">
+              <a href="/admin/products/<%= p.id %>/edit" class="btn btn-sm btn-outline">Edit</a>
+              <a href="/product/<%= p.id %>/<%= p.slug %>" class="small">View</a>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+      </div>
+    </form>
+    <%- include('../partials/pager') %>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

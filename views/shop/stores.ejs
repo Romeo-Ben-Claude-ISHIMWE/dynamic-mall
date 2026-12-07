@@ -1,0 +1,10 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <h1 class="page-title"><%= t('stores') %></h1>
+  <div class="store-grid"><% for (const s of stores) { %><%- include('../partials/store-card', { s }) %><% } %></div>
+  <section class="sell-banner">
+    <div><h2><%= t('sell_on') %></h2><p><%= t('sell_pitch') %></p></div>
+    <a href="/sell" class="btn btn-light"><%= t('open_store') %></a>
+  </section>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<div class="wrap narrow prose">
+  <h1 class="page-title"><%= title %></h1>
+  <% if (page === 'support' || page === 'contact') { %>
+    <p>Need help with an order, a payment or your store? Contact us and include your order number (for example <code>DM261206ABCDE</code>).</p>
+    <ul>
+      <% if (supportPhone) { %><li>Phone / WhatsApp: <a href="tel:<%= supportPhone %>"><%= supportPhone %></a></li><% } %>
+      <% if (supportEmail) { %><li>Email: <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a></li><% } %>
+      <li>Hours: Monday to Saturday, 8:00 to 20:00</li>
+    </ul>
+  <% } else if (page === 'faq') { %>
+    <h3>How do I pay?</h3><p>Pay online with MTN MoMo, Airtel Money, Visa or Mastercard through Flutterwave's secure page, or choose cash on delivery.</p>
+    <h3>How long does delivery take?</h3><p>Most orders in Kigali are delivered the same day or the next day. You can follow your order on the Orders page.</p>
+    <h3>Can I order from several stores at once?</h3><p>Yes. Add items from any store to one cart and pay once.</p>
+    <h3>How do I sell on <%= siteName %>?</h3><p>Create an account, then open your store from the "Open a store" page. After approval you can add products and receive orders.</p>
+  <% } else if (page === 'returns') { %>
+    <p>You can request a return within 3 days of delivery if an item is damaged, wrong or not as described. Items must be unused and in their original packaging. Food and personal care items cannot be returned once opened. Contact support with your order number to start a return. Refunds go back to the original payment method.</p>
+  <% } else if (page === 'terms') { %>
+    <p>These terms govern your use of <%= siteName %>. Replace this text with your own terms of use, including seller obligations, commission, delivery, payments, returns and dispute handling. Have a lawyer in Rwanda review them before launch.</p>
+  <% } else if (page === 'privacy') { %>
+    <p>We collect your name, contact details and delivery address to process orders. Card and mobile money payments are processed by Flutterwave; we never store your card details. Replace this text with your full privacy policy, in line with Rwanda's Law No. 058/2021 on personal data protection.</p>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

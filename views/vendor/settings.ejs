@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'vendor' }) %>
+  <section class="dash-main">
+    <h1 class="page-title">Store settings</h1>
+    <% if (errors.length) { %><div class="flash flash-error"><% for (const e of errors) { %><div><%= e %></div><% } %></div><% } %>
+    <form method="post" enctype="multipart/form-data" class="panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid">
+        <label>Store name<input name="name" value="<%= store.name %>" required maxlength="80"></label>
+        <label>Phone<input name="phone" value="<%= store.phone || '' %>"></label>
+        <label>Address<input name="address" value="<%= store.address || '' %>"></label>
+        <label>MoMo number for payouts<input name="momo_number" value="<%= store.momo_number || '' %>"></label>
+        <label class="span2">Description<textarea name="description" rows="3"><%= store.description || '' %></textarea></label>
+        <label class="span2">Logo
+          <% if (store.logo) { %><img src="<%= store.logo %>" alt="" class="thumb lg"><% } %>
+          <input type="file" name="logo" accept="image/jpeg,image/png,image/webp">
+        </label>
+      </div>
+      <p class="muted small">Your store link: <code>/store/<%= store.slug %></code></p>
+      <button class="btn"><%= t('save') %></button>
+    </form>
+  </section>
+</div>
+<%- include('../partials/footer') %>

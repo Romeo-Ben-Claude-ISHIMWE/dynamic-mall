@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <p class="crumbs"><a href="/admin/vendors">Vendors</a> › Add vendor</p>
+    <h1 class="page-title">Add vendor</h1>
+    <% if (errors.length) { %><div class="flash flash-error"><% for (const e of errors) { %><div><%= e %></div><% } %></div><% } %>
+    <form method="post" action="/admin/vendors/new" class="panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2>Owner account</h2>
+      <p class="muted small">If the email already has a customer account, the store is linked to it and the password field is ignored.</p>
+      <div class="form-grid">
+        <label>Owner name<input name="owner_name" value="<%= form.owner_name || '' %>"></label>
+        <label>Owner email (login)<input type="email" name="email" value="<%= form.email || '' %>" required></label>
+        <label>Owner phone<input name="owner_phone" value="<%= form.owner_phone || '' %>" inputmode="tel"></label>
+        <label>Password for the vendor<input type="text" name="password" minlength="8" autocomplete="off" placeholder="8+ characters"></label>
+      </div>
+      <h2>Store</h2>
+      <div class="form-grid">
+        <label>Store name<input name="name" value="<%= form.name || '' %>" required maxlength="80"></label>
+        <label>Status
+          <select name="status">
+            <option value="approved" <%= form.status === 'approved' ? 'selected' : '' %>>Approved (live now)</option>
+            <option value="pending" <%= form.status === 'pending' ? 'selected' : '' %>>Pending</option>
+          </select>
+        </label>
+        <label>Store phone<input name="phone" value="<%= form.phone || '' %>"></label>
+        <label>Address<input name="address" value="<%= form.address || '' %>"></label>
+        <label>MoMo number for payouts<input name="momo_number" value="<%= form.momo_number || '' %>"></label>
+        <label>Commission %<input type="number" name="commission_rate" value="<%= form.commission_rate || '' %>" placeholder="Default: <%= defaultRate %>" min="0" max="100" step="0.5"></label>
+        <label class="span2">Description<textarea name="description" rows="3"><%= form.description || '' %></textarea></label>
+      </div>
+      <button class="btn">Create vendor</button>
+      <a href="/admin/vendors" class="btn btn-ghost">Cancel</a>
+    </form>
+  </section>
+</div>
+<%- include('../partials/footer') %>

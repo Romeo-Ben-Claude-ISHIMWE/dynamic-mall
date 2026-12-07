@@ -1,0 +1,73 @@
+<%- include('../partials/header') %>
+<% const steps = ['pending', 'confirmed', 'processing', 'out_for_delivery', 'delivered'];
+   const idx = steps.indexOf(order.status);
+   const needsPayment = order.payment_method === 'flutterwave' && order.payment_status !== 'paid' && order.status !== 'cancelled'; %>
+<div class="wrap narrow">
+  <div class="list-head">
+    <div>
+      <h1 class="page-title"><%= t('order') %> #<%= order.code %></h1>
+      <p class="muted"><%= order.created_at.slice(0, 16) %> UTC</p>
+    </div>
+    <span class="pill big st-<%= order.status %>"><%= t('st_' + order.status) %></span>
+  </div>
+
+  <% if (needsPayment) { %>
+    <div class="pay-box">
+      <div><strong><%= t('ps_' + order.payment_status) %></strong><p class="muted small">MTN MoMo · Airtel Money · Visa · Mastercard</p></div>
+      <a href="/pay/<%= order.code %>" class="btn"><%= t('pay_now') %> · <%= money(order.total) %></a>
+    </div>
+  <% } %>
+
+  <% if (order.status !== 'cancelled') { %>
+  <section class="panel">
+    <h2><%= t('order_tracking') %></h2>
+    <ol class="tracker">
+      <% steps.forEach((s, i) => { %>
+        <li class="<%= i < idx ? 'done' : i === idx ? 'current' : '' %>"><span class="dot"></span><span><%= t('st_' + s) %></span></li>
+      <% }) %>
+    </ol>
+  </section>
+  <% } %>
+
+  <section class="panel">
+    <h2><%= t('products') %></h2>
+    <% for (const it of items) { %>
+      <div class="cart-line compact">
+        <img src="<%= it.image %>" alt="">
+        <div class="cart-line-info">
+          <span class="cart-line-name"><%= it.name %></span>
+          <small class="muted"><%= it.store_name %><% if (it.size) { %> · <%= t('size') %> <%= it.size %><% } %><% if (it.color) { %> · <%= it.color %><% } %></small>
+        </div>
+        <span><%= it.qty %> × <%= money(it.price) %></span>
+      </div>
+    <% } %>
+    <hr>
+    <div class="row"><span><%= t('subtotal') %></span><span><%= money(order.subtotal) %></span></div>
+    <div class="row"><span><%= t('delivery') %></span><span><%= order.delivery_fee ? money(order.delivery_fee) : t('free') %></span></div>
+    <div class="row total"><span><%= t('total') %></span><span><%= money(order.total) %></span></div>
+    <div class="row"><span><%= t('payment') %></span><span><%= order.payment_method === 'cash' ? t('pay_cash') : 'Flutterwave' %> · <%= t('ps_' + order.payment_status) %></span></div>
+  </section>
+
+  <section class="panel">
+    <h2><%= t('delivery_details') %></h2>
+    <p><strong><%= order.customer_name %></strong> · <%= order.phone %><br><%= order.address %><% if (order.district) { %>, <%= order.district %><% } %></p>
+    <% if (order.notes) { %><p class="muted"><%= order.notes %></p><% } %>
+  </section>
+
+  <section class="panel">
+    <h2>History</h2>
+    <ul class="timeline">
+      <% for (const e of events.slice().reverse()) { %>
+        <li><strong><%= t('st_' + e.status) %></strong><% if (e.note) { %> — <%= e.note %><% } %><br><small class="muted"><%= e.created_at %> UTC</small></li>
+      <% } %>
+    </ul>
+  </section>
+
+  <% if (['pending','confirmed'].includes(order.status) && order.payment_status !== 'paid' && order.user_id === user.id) { %>
+    <form method="post" action="/orders/<%= order.code %>/cancel" data-confirm="Cancel this order?">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-outline danger"><%= t('cancel_order') %></button>
+    </form>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

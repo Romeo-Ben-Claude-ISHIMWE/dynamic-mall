@@ -1,0 +1,21 @@
+<% if (area === 'vendor') { %>
+<nav class="side">
+  <div class="side-title"><%= myStore.name %></div>
+  <a href="/vendor" class="<%= path === '/vendor' ? 'on' : '' %>">📊 Dashboard</a>
+  <a href="/vendor/products" class="<%= path.startsWith('/vendor/products') ? 'on' : '' %>">🏷️ <%= t('products') %></a>
+  <a href="/vendor/orders" class="<%= path === '/vendor/orders' ? 'on' : '' %>">📦 <%= t('orders') %></a>
+  <a href="/vendor/settings" class="<%= path === '/vendor/settings' ? 'on' : '' %>">⚙️ Store settings</a>
+  <a href="/store/<%= myStore.slug %>">👁️ View my store</a>
+</nav>
+<% } else { %>
+<nav class="side">
+  <div class="side-title"><%= t('admin_panel') %></div>
+  <a href="/admin" class="<%= path === '/admin' ? 'on' : '' %>">📊 Dashboard</a>
+  <a href="/admin/orders" class="<%= path.startsWith('/admin/orders') ? 'on' : '' %>">📦 Orders</a>
+  <a href="/admin/products" class="<%= path.startsWith('/admin/products') ? 'on' : '' %>">🏷️ Products</a>
+  <a href="/admin/vendors" class="<%= path.startsWith('/admin/vendors') ? 'on' : '' %>">🏪 Vendors</a>
+  <a href="/admin/payouts" class="<%= path === '/admin/payouts' ? 'on' : '' %>">💸 Payouts</a>
+  <a href="/admin/categories" class="<%= path === '/admin/categories' ? 'on' : '' %>">🗂️ Categories</a>
+  <a href="/admin/settings" class="<%= path === '/admin/settings' ? 'on' : '' %>">⚙️ Settings</a>
+</nav>
+<% } %>

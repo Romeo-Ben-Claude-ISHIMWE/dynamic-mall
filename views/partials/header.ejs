@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' && title !== siteName ? title + ' · ' + siteName : siteName + ' · Shop local stores in Rwanda' %></title>
+  <meta name="description" content="<%= typeof metaDescription !== 'undefined' ? metaDescription : siteName + ': shop fashion, sportswear, electronics and groceries from local stores in Rwanda. Pay with MoMo, Airtel Money or card.' %>">
+  <meta name="theme-color" content="#14213d">
+  <link rel="icon" href="/public/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/public/css/style.css">
+  <script src="/public/js/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a href="/" class="brand" aria-label="<%= siteName %> home">
+      <span class="brand-mark">D</span><span class="brand-name"><%= siteName %></span>
+    </a>
+    <nav class="mainnav" aria-label="Main">
+      <a href="/" class="<%= path === '/' ? 'on' : '' %>"><%= t('home') %></a>
+      <a href="/categories" class="<%= path.startsWith('/categor') ? 'on' : '' %>"><%= t('categories') %></a>
+      <a href="/offers" class="<%= path === '/offers' ? 'on' : '' %>"><%= t('offers') %></a>
+      <a href="/stores" class="<%= path.startsWith('/store') ? 'on' : '' %>"><%= t('stores') %></a>
+      <a href="/orders" class="<%= path.startsWith('/orders') ? 'on' : '' %>"><%= t('orders') %></a>
+    </nav>
+    <form action="/search" method="get" class="searchbox" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" name="q" value="<%= typeof query.q === 'string' ? query.q : '' %>" placeholder="<%= t('search_placeholder') %>" aria-label="<%= t('search') %>">
+    </form>
+    <div class="icons">
+      <details class="dropdown lang">
+        <summary aria-label="<%= t('language') %>"><%= lang.toUpperCase() %></summary>
+        <div class="menu">
+          <% for (const [code, label] of Object.entries(LANGS)) { %>
+            <a href="<%= urlWithLang(code) %>" class="<%= code === lang ? 'on' : '' %>"><%= label %></a>
+          <% } %>
+        </div>
+      </details>
+      <a href="/favorites" class="icon" aria-label="<%= t('favorites') %>"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></a>
+      <a href="/notifications" class="icon" aria-label="<%= t('notifications') %>"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 20a2 2 0 0 0 4 0"/></svg><% if (unread) { %><span class="badge"><%= unread > 9 ? '9+' : unread %></span><% } %></a>
+      <a href="/cart" class="icon" aria-label="<%= t('cart') %>"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg><% if (cartCount) { %><span class="badge"><%= cartCount %></span><% } %></a>
+      <% if (user) { %>
+        <details class="dropdown account">
+          <summary aria-label="<%= t('account') %>"><span class="avatar"><%= user.name.charAt(0).toUpperCase() %></span></summary>
+          <div class="menu">
+            <div class="menu-head"><strong><%= user.name %></strong><small><%= user.email %></small></div>
+            <a href="/account"><%= t('account') %></a>
+            <a href="/orders"><%= t('my_orders') %></a>
+            <a href="/favorites"><%= t('favorites') %></a>
+            <% if (myStore) { %><a href="/vendor"><%= t('vendor_dashboard') %></a><% } else { %><a href="/sell"><%= t('open_store') %></a><% } %>
+            <% if (user.role === 'admin') { %><a href="/admin"><%= t('admin_panel') %></a><% } %>
+            <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit"><%= t('logout') %></button></form>
+          </div>
+        </details>
+      <% } else { %>
+        <a href="/login" class="btn btn-sm"><%= t('login') %></a>
+      <% } %>
+    </div>
+  </div>
+  <nav class="mobilenav" aria-label="Main mobile">
+    <a href="/" class="<%= path === '/' ? 'on' : '' %>"><%= t('home') %></a>
+    <a href="/categories" class="<%= path.startsWith('/categor') ? 'on' : '' %>"><%= t('categories') %></a>
+    <a href="/offers" class="<%= path === '/offers' ? 'on' : '' %>"><%= t('offers') %></a>
+    <a href="/stores" class="<%= path.startsWith('/store') ? 'on' : '' %>"><%= t('stores') %></a>
+    <a href="/orders" class="<%= path.startsWith('/orders') ? 'on' : '' %>"><%= t('orders') %></a>
+  </nav>
+</header>
+<% if (flash.length) { %>
+<div class="wrap flashes">
+  <% for (const f of flash) { %><div class="flash flash-<%= f.type %>" role="status"><%= f.msg %></div><% } %>
+</div>
+<% } %>
+<main class="<%= typeof mainClass !== 'undefined' ? mainClass : '' %>">

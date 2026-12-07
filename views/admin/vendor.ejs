@@ -1,0 +1,130 @@
+<%- include('../partials/header') %>
+<% const own = store.owner_role === 'admin'; %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <p class="crumbs"><a href="/admin/vendors">Vendors</a> › <%= store.name %></p>
+    <div class="list-head">
+      <div class="vendor-title">
+        <% if (store.logo) { %><img src="<%= store.logo %>" alt="" class="store-logo"><% } else { %><span class="store-logo store-initial"><%= store.name.charAt(0) %></span><% } %>
+        <div>
+          <h1 class="page-title"><%= store.name %></h1>
+          <span class="pill <%= store.status === 'approved' ? 'st-delivered' : store.status === 'pending' ? 'st-pending' : 'st-cancelled' %>"><%= store.status %></span>
+          <% if (own) { %><span class="pill st-confirmed">Your own store</span><% } %>
+        </div>
+      </div>
+      <div class="inline-form">
+        <% if (!own) { %>
+        <form method="post" action="/admin/vendors/<%= store.id %>/status">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="detail">
+          <% if (store.status !== 'approved') { %><button name="status" value="approved" class="btn btn-sm">Approve</button><% } %>
+          <% if (store.status !== 'suspended') { %><button name="status" value="suspended" class="btn btn-sm btn-outline danger">Suspend</button><% } %>
+        </form>
+        <% } %>
+        <a href="/store/<%= store.slug %>" class="btn btn-sm btn-ghost">View store →</a>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><small>Total sales</small><strong><%= money(balance.gross) %></strong><span class="muted small">Commission earned: <%= money(balance.commission) %></span></div>
+      <div class="stat"><small>Owed to vendor</small><strong><%= money(balance.balance) %></strong><span class="muted small">Paid out: <%= money(balance.paid) %> · <a href="/admin/payouts">Payouts</a></span></div>
+      <div class="stat"><small>Products</small><strong><%= products.length %></strong><span class="muted small"><%= products.filter(p => p.active).length %> live</span></div>
+      <div class="stat"><small>Commission</small><strong><%= store.commission_rate != null ? store.commission_rate : defaultRate %>%</strong><span class="muted small"><%= store.commission_rate != null ? 'Custom rate' : 'Default rate' %></span></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-head"><h2>Products</h2><a href="/admin/products/new?store=<%= store.id %>" class="btn btn-sm">+ Add product to this store</a></div>
+      <% if (!products.length) { %><p class="muted">No products yet.</p><% } else { %>
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th></th><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <% for (const p of products) { %>
+            <tr>
+              <td><img src="<%= p.image %>" alt="" class="thumb"></td>
+              <td><strong><%= p.name %></strong><br><small class="muted"><%= p.cat_name || '—' %></small></td>
+              <td class="nowrap"><%= money(p.price) %></td>
+              <td class="<%= p.stock <= 3 ? 'error-text' : '' %>"><%= p.stock %></td>
+              <td><span class="pill <%= p.active ? 'st-delivered' : 'st-cancelled' %>"><%= p.active ? 'Live' : 'Hidden' %></span><% if (p.featured) { %> <span class="pill st-confirmed">Featured</span><% } %></td>
+              <td class="actions"><a href="/admin/products/<%= p.id %>/edit" class="btn btn-sm btn-outline">Edit</a></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+      </div>
+      <% } %>
+    </div>
+
+    <form method="post" action="/admin/vendors/<%= store.id %>/edit" enctype="multipart/form-data" class="panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2>Store details</h2>
+      <div class="form-grid">
+        <label>Store name<input name="name" value="<%= store.name %>" required maxlength="80"></label>
+        <label>Status
+          <select name="status" <%= own ? 'disabled' : '' %>>
+            <% for (const s of ['approved','pending','suspended']) { %><option value="<%= s %>" <%= store.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option><% } %>
+          </select>
+          <small class="muted">Suspended stores and all their products are hidden from customers</small>
+        </label>
+        <label>Store phone<input name="phone" value="<%= store.phone || '' %>"></label>
+        <label>Address<input name="address" value="<%= store.address || '' %>"></label>
+        <label>MoMo number for payouts<input name="momo_number" value="<%= store.momo_number || '' %>"></label>
+        <label>Commission %<input type="number" name="commission_rate" value="<%= store.commission_rate != null ? store.commission_rate : '' %>" placeholder="Default: <%= defaultRate %>" min="0" max="100" step="0.5"><small class="muted">Empty = default rate. Applies to new orders.</small></label>
+        <label class="span2">Description<textarea name="description" rows="3"><%= store.description || '' %></textarea></label>
+        <label class="span2">Logo
+          <% if (store.logo) { %><img src="<%= store.logo %>" alt="" class="thumb lg"><% } %>
+          <input type="file" name="logo" accept="image/jpeg,image/png,image/webp">
+          <% if (store.logo) { %><span class="check"><input type="checkbox" name="remove_logo" value="1" id="rmlogo"> <label for="rmlogo" class="inline-label">Remove logo</label></span><% } %>
+        </label>
+      </div>
+      <h2>Owner account</h2>
+      <div class="form-grid">
+        <label>Owner name<input name="owner_name" value="<%= store.owner_name %>" required></label>
+        <label>Owner email (login)<input type="email" name="owner_email" value="<%= store.owner_email %>" required></label>
+        <label>Owner phone<input name="owner_phone" value="<%= store.owner_phone || '' %>"></label>
+        <label>Member since<input value="<%= store.owner_since.slice(0, 10) %>" disabled></label>
+      </div>
+      <button class="btn"><%= t('save') %></button>
+    </form>
+
+    <div class="two-col">
+      <div class="panel">
+        <h2>Recent orders</h2>
+        <% if (!orders.length) { %><p class="muted">No orders yet.</p><% } else { %>
+          <% for (const o of orders) { %>
+            <div class="row small"><a href="/admin/orders/<%= o.code %>">#<%= o.code %></a><span><%= o.qty %> item(s) · <%= money(o.amount) %></span><span class="pill st-<%= o.status %>"><%= t('st_' + o.status) %></span></div>
+          <% } %>
+        <% } %>
+        <% if (payouts.length) { %>
+          <h2 style="margin-top:16px">Payouts</h2>
+          <% for (const p of payouts) { %><div class="row small"><span><%= p.created_at.slice(0, 10) %></span><span><%= money(p.amount) %></span><span class="muted"><%= p.reference || '' %></span></div><% } %>
+        <% } %>
+      </div>
+      <div class="panel">
+        <% if (!own) { %>
+        <h2>Reset vendor password</h2>
+        <form method="post" action="/admin/vendors/<%= store.id %>/password" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="text" name="password" minlength="8" required placeholder="New password (8+ characters)" autocomplete="off" aria-label="New password">
+          <button class="btn btn-sm btn-outline">Set password</button>
+        </form>
+        <p class="muted small">This also signs the vendor out of all devices.</p>
+        <h2 style="margin-top:18px">Delete store</h2>
+        <% if (canDelete) { %>
+          <form method="post" action="/admin/vendors/<%= store.id %>/delete" data-confirm="Delete <%= store.name %> and all its products? This cannot be undone.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-sm btn-outline danger">Delete store and its products</button>
+          </form>
+          <p class="muted small">The owner keeps a customer account.</p>
+        <% } else { %>
+          <p class="muted small">This store has orders, so it can't be deleted (order history must stay complete). Set its status to <strong>Suspended</strong> to hide it and all its products.</p>
+        <% } %>
+        <% } else { %>
+          <h2>Your own store</h2>
+          <p class="muted">Products here are sold directly by the marketplace, with 0% commission by default. You can also manage it from <a href="/vendor">your vendor dashboard</a>.</p>
+        <% } %>
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %>

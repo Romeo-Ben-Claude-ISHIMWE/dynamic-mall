@@ -1,0 +1,21 @@
+<% const onSale = p.compare_price && p.compare_price > p.price; const isFav = favs && favs.has(p.id); %>
+<article class="card">
+  <a href="/product/<%= p.id %>/<%= p.slug %>" class="card-img">
+    <img src="<%= p.image || '/public/img/no-image.svg' %>" alt="<%= p.name %>" loading="lazy">
+    <% if (onSale) { %><span class="tag-sale">-<%= Math.round((1 - p.price / p.compare_price) * 100) %>%</span><% } %>
+    <% if (p.stock <= 0) { %><span class="tag-out"><%= t('out_of_stock') %></span><% } %>
+  </a>
+  <form method="post" action="/favorites/<%= p.id %>" class="fav-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="fav <%= isFav ? 'on' : '' %>" aria-label="<%= t('favorites') %>" aria-pressed="<%= isFav %>"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button>
+  </form>
+  <div class="card-body">
+    <% if (p.sizes) { %><div class="card-opts"><%= p.sizes.split(',').slice(0, 8).join(' · ') %></div><% } else if (p.colors) { %><div class="card-opts"><%= p.colors.split(',').join(' · ') %></div><% } %>
+    <a href="/product/<%= p.id %>/<%= p.slug %>" class="card-title"><%= p.name %></a>
+    <a href="/store/<%= p.store_slug %>" class="card-store"><%= p.store_name %></a>
+    <div class="card-price">
+      <strong><%= money(p.price) %></strong>
+      <% if (onSale) { %><s><%= money(p.compare_price) %></s><% } %>
+    </div>
+  </div>
+</article>

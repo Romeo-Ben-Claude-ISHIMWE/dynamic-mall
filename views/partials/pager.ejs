@@ -1,0 +1,11 @@
+<% if (pages > 1) {
+  const link = (n) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(query)) if (k !== 'page' && typeof v === 'string') u.set(k, v); u.set('page', n); return path + '?' + u.toString(); };
+%>
+<nav class="pager" aria-label="Pages">
+  <% if (page > 1) { %><a href="<%= link(page - 1) %>">‹</a><% } %>
+  <% for (let n = Math.max(1, page - 2); n <= Math.min(pages, page + 2); n++) { %>
+    <a href="<%= link(n) %>" class="<%= n === page ? 'on' : '' %>"><%= n %></a>
+  <% } %>
+  <% if (page < pages) { %><a href="<%= link(page + 1) %>">›</a><% } %>
+</nav>
+<% } %>

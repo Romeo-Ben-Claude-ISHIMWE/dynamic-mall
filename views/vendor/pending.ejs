@@ -1,0 +1,10 @@
+<%- include('../partials/header') %>
+<div class="wrap narrow">
+  <div class="empty">
+    <div class="empty-icon"><%= store.status === 'suspended' ? '⛔' : '⏳' %></div>
+    <h1><%= store.status === 'suspended' ? 'Store suspended' : 'Your store is under review' %></h1>
+    <p><%= store.status === 'suspended' ? 'Your store is not visible to customers right now. Please contact support.' : `Thanks for applying! We are checking "${store.name}". You will get a notification as soon as it is approved, usually within 24 hours.` %></p>
+    <a href="/" class="btn"><%= t('continue_shopping') %></a>
+  </div>
+</div>
+<%- include('../partials/footer') %>

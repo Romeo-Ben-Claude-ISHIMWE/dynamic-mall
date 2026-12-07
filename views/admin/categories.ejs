@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <h1 class="page-title">Categories</h1>
+    <form method="post" action="/admin/categories" class="panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2>Add a category</h2>
+      <div class="form-grid">
+        <label>Name (English)<input name="name" required></label>
+        <label>Icon (emoji)<input name="icon" maxlength="4" placeholder="🛍️"></label>
+        <label>Name (Kinyarwanda)<input name="name_rw"></label>
+        <label>Name (Français)<input name="name_fr"></label>
+        <label>Order<input type="number" name="sort" value="0"></label>
+      </div>
+      <button class="btn">Add</button>
+    </form>
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th></th><th>English</th><th>Kinyarwanda</th><th>Français</th><th>Products</th><th></th></tr></thead>
+        <tbody>
+        <% for (const c of categories) { %>
+          <tr><td><%= c.icon %></td><td><%= c.name %></td><td><%= c.name_rw || '—' %></td><td><%= c.name_fr || '—' %></td><td><%= c.product_count %></td>
+            <td><form method="post" action="/admin/categories/<%= c.id %>/delete" data-confirm="Delete this category?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn danger">Delete</button></form></td></tr>
+        <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %>

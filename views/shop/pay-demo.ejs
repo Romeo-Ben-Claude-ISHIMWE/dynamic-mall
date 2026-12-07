@@ -1,0 +1,15 @@
+<%- include('../partials/header') %>
+<div class="wrap narrow">
+  <div class="panel demo-pay">
+    <span class="pill pill-warn">DEMO MODE</span>
+    <h1>Payment test page</h1>
+    <p>Flutterwave keys are not set yet, so this page stands in for the real payment page. Add <code>FLW_SECRET_KEY</code> to your <code>.env</code> file and customers will go to Flutterwave's secure page (MoMo, Airtel Money, cards) instead. This page is switched off automatically in production.</p>
+    <div class="row total"><span>Order #<%= order.code %></span><span><%= money(order.total) %></span></div>
+    <form method="post" action="/pay/<%= order.code %>/demo" class="demo-actions">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button name="outcome" value="success" class="btn">Simulate successful payment</button>
+      <button name="outcome" value="fail" class="btn btn-outline danger">Simulate failed payment</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/footer') %>

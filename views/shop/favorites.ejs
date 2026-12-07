@@ -1,0 +1,10 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <h1 class="page-title"><%= t('favorites') %></h1>
+  <% if (products.length) { %>
+    <div class="grid"><% for (const p of products) { %><%- include('../partials/card', { p, favs }) %><% } %></div>
+  <% } else { %>
+    <div class="empty"><div class="empty-icon">♡</div><p><%= t('empty_favorites') %></p><a href="/" class="btn"><%= t('continue_shopping') %></a></div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

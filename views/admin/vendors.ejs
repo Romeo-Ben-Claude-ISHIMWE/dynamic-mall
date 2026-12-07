@@ -1,0 +1,41 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <div class="list-head"><h1 class="page-title">Vendors</h1><a href="/admin/vendors/new" class="btn">+ Add vendor</a></div>
+    <p class="muted">Default commission is <%= defaultRate %>% (change it in Settings). Leave a store's commission empty to use the default.</p>
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th>Store</th><th>Owner</th><th>Products</th><th>Status</th><th>Commission %</th><th></th></tr></thead>
+        <tbody>
+        <% for (const s of stores) { %>
+          <tr>
+            <td><a href="/admin/vendors/<%= s.id %>"><strong><%= s.name %></strong></a><% if (s.owner_role === 'admin') { %> <span class="pill st-confirmed">Your store</span><% } %><br><small class="muted"><%= s.phone || '' %> · <%= s.address || '' %></small><% if (s.description) { %><br><small><%= s.description %></small><% } %></td>
+            <td><%= s.owner_name %><br><small class="muted"><%= s.owner_email %></small><% if (s.momo_number) { %><br><small>MoMo: <%= s.momo_number %></small><% } %></td>
+            <td><a href="/admin/products?store=<%= s.id %>"><%= s.product_count %></a></td>
+            <td><span class="pill <%= s.status === 'approved' ? 'st-delivered' : s.status === 'pending' ? 'st-pending' : 'st-cancelled' %>"><%= s.status %></span></td>
+            <td>
+              <form method="post" action="/admin/vendors/<%= s.id %>/commission" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="number" name="commission_rate" value="<%= s.commission_rate != null ? s.commission_rate : '' %>" placeholder="<%= defaultRate %>" min="0" max="100" step="0.5" class="w-sm">
+                <button class="btn btn-sm btn-outline">Set</button>
+              </form>
+            </td>
+            <td class="actions">
+              <a href="/admin/vendors/<%= s.id %>" class="btn btn-sm btn-outline">Manage</a>
+              <% if (s.owner_role !== 'admin') { %>
+              <form method="post" action="/admin/vendors/<%= s.id %>/status">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <% if (s.status !== 'approved') { %><button name="status" value="approved" class="btn btn-sm">Approve</button><% } %>
+                <% if (s.status !== 'suspended') { %><button name="status" value="suspended" class="btn btn-sm btn-outline danger">Suspend</button><% } %>
+              </form>
+              <% } %>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %>

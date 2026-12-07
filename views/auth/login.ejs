@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<div class="wrap auth">
+  <form method="post" action="/login" class="panel auth-card">
+    <h1><%= t('login') %></h1>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <label><%= t('email') %><input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></label>
+    <label><%= t('password') %><input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn btn-block"><%= t('login') %></button>
+    <p class="muted center"><%= t('no_account') %> <a href="/register?next=<%= encodeURIComponent(next) %>"><%= t('register') %></a></p>
+  </form>
+</div>
+<%- include('../partials/footer') %>

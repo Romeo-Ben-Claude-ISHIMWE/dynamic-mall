@@ -1,0 +1,26 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <h1 class="page-title">Remove demo data</h1>
+    <% if (!d.users.length) { %>
+      <div class="panel"><p>There is no demo data left. Only your real stores and products are on the site.</p></div>
+    <% } else { %>
+      <div class="panel">
+        <p>This permanently deletes the sample content that came with the site:</p>
+        <ul>
+          <li><strong><%= d.stores.length %></strong> demo stores (Kigali Sports Hub, Urban Style Rwanda, TechCorner Kigali, Fresh Basket Market) and their logins</li>
+          <li><strong><%= d.products %></strong> demo products, with their photos and reviews</li>
+          <li><strong><%= d.users.length - d.stores.length %></strong> demo shopper accounts</li>
+          <li><strong><%= d.orders.length %></strong> test orders that include demo products</li>
+        </ul>
+        <p class="muted">Your own store (Dynamic Mall Official), real vendors, real customers and categories are kept. This can't be undone.</p>
+        <form method="post" action="/admin/demo/remove" data-confirm="Delete all demo stores, products and test orders? This cannot be undone.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-outline danger">Delete demo data</button>
+        </form>
+      </div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

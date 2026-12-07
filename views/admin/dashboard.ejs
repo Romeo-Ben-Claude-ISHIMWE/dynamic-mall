@@ -9,6 +9,9 @@
       <div class="stat"><small>Stores</small><strong><%= stats.stores %></strong><span class="muted small <%= stats.pendingStores ? 'error-text' : '' %>"><a href="/admin/vendors"><%= stats.pendingStores %> waiting for approval</a></span></div>
       <div class="stat"><small>Customers</small><strong><%= stats.users %></strong><span class="muted small"><%= stats.products %> live products</span></div>
     </div>
+    <% if (typeof hasDemo !== 'undefined' && hasDemo) { %>
+      <div class="pay-box"><div><strong>Demo stores are still on your site.</strong><p class="muted small">Remove them before you launch so customers only see real products.</p></div><a href="/admin/demo" class="btn btn-sm">Remove demo data</a></div>
+    <% } %>
     <div class="panel">
       <div class="section-head"><h2>Latest orders</h2><a href="/admin/orders">All orders →</a></div>
       <%- include('order-table', { orders: recent }) %>

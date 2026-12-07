@@ -5,6 +5,7 @@ WORKDIR /app
 ENV NODE_ENV=production \
     DATABASE_PATH=/var/data/mall.db \
     UPLOAD_DIR=/var/data/uploads \
+    SEED_DEMO=false \
     PORT=3000
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev

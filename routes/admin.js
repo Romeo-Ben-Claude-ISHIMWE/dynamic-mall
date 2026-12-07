@@ -21,7 +21,8 @@ router.get('/', (req, res) => {
     today: get(`SELECT COUNT(*) AS n FROM orders WHERE date(created_at) = date('now')`).n,
   };
   const recent = all('SELECT * FROM orders ORDER BY id DESC LIMIT 10');
-  res.render('admin/dashboard', { title: 'Admin', stats, recent });
+  const hasDemo = Boolean(get(`SELECT 1 FROM users WHERE email = 'vendor1@dynamicmall.rw'`));
+  res.render('admin/dashboard', { title: 'Admin', stats, recent, hasDemo });
 });
 
 // ---------- Vendors ----------
@@ -515,6 +516,49 @@ router.post('/reviews/:id/delete', (req, res) => {
     flash(req, 'success', 'Review removed.');
   }
   res.redirect('/admin/reviews');
+});
+
+// =====================================================================
+// Remove the demo stores, products, shoppers and their test orders
+// =====================================================================
+const DEMO_EMAILS = ['vendor1', 'vendor2', 'vendor3', 'vendor4', 'shopper1', 'shopper2', 'shopper3'].map((n) => n + '@dynamicmall.rw');
+
+function demoSummary() {
+  const marks = DEMO_EMAILS.map(() => '?').join(',');
+  const users = all(`SELECT id FROM users WHERE email IN (${marks})`, ...DEMO_EMAILS).map((u) => u.id);
+  if (!users.length) return { users: [], stores: [], products: 0, orders: [] };
+  const um = users.map(() => '?').join(',');
+  const stores = all(`SELECT id, logo FROM stores WHERE user_id IN (${um})`, ...users);
+  const sm = stores.map(() => '?').join(',') || 'NULL';
+  const products = stores.length ? get(`SELECT COUNT(*) AS n FROM products WHERE store_id IN (${sm})`, ...stores.map((x) => x.id)).n : 0;
+  const orders = stores.length ? all(`SELECT DISTINCT order_id AS id FROM order_items WHERE store_id IN (${sm})`, ...stores.map((x) => x.id)).map((o) => o.id) : [];
+  return { users, stores, products, orders };
+}
+
+router.get('/demo', (req, res) => {
+  res.render('admin/demo', { title: 'Remove demo data', d: demoSummary() });
+});
+
+router.post('/demo/remove', (req, res) => {
+  const d = demoSummary();
+  if (!d.users.length) { flash(req, 'info', 'There is no demo data left.'); return res.redirect('/admin'); }
+  const files = d.stores.length
+    ? all(`SELECT image AS url FROM products WHERE store_id IN (${d.stores.map(() => '?').join(',')})
+           UNION ALL SELECT pi.url FROM product_images pi JOIN products p ON p.id = pi.product_id WHERE p.store_id IN (${d.stores.map(() => '?').join(',')})`,
+      ...d.stores.map((x) => x.id), ...d.stores.map((x) => x.id))
+    : [];
+  tx(() => {
+    for (const id of d.orders) run('DELETE FROM orders WHERE id = ?', id); // test orders with demo items
+    for (const s of d.stores) {
+      run('DELETE FROM payouts WHERE store_id = ?', s.id);
+      run('DELETE FROM stores WHERE id = ?', s.id);            // removes their products, photos and reviews
+    }
+    for (const id of d.users) run('DELETE FROM users WHERE id = ?', id); // removes their reviews, favorites, notifications
+  });
+  files.forEach((f) => removeUpload(f.url));
+  d.stores.forEach((s) => removeUpload(s.logo));
+  flash(req, 'success', `Demo data removed: ${d.stores.length} stores, ${d.products} products, ${d.orders.length} test orders.`);
+  res.redirect('/admin');
 });
 
 module.exports = router;

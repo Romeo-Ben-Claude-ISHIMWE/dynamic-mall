@@ -29,6 +29,7 @@ if (!sessionSecret) {
 const { UPLOAD_DIR } = require('./src/catalog');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 seed();
+require('./src/catalog-import').importCatalog(UPLOAD_DIR);
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));

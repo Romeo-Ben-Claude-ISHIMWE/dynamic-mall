@@ -31,8 +31,8 @@
     </div>
     <aside class="summary">
       <div class="row"><span><%= t('subtotal') %></span><span><%= money(subtotal) %></span></div>
-      <div class="row"><span><%= t('delivery') %></span><span><%= deliveryFee ? money(deliveryFee) : t('free') %></span></div>
-      <% if (freeOver && deliveryFee) { %><p class="muted small">Free delivery on orders over <%= money(freeOver) %>.</p><% } %>
+      <div class="row"><span><%= t('delivery') %></span><span><%= isFree ? t('free') : (feeIsEstimate ? t('from') + ' ' + money(deliveryFee) : money(deliveryFee)) %></span></div>
+      <% if (freeOver && !isFree) { %><p class="muted small">Free delivery on orders over <%= money(freeOver) %>.</p><% } %>
       <div class="row total"><span><%= t('total') %></span><span><%= money(total) %></span></div>
       <a href="/checkout" class="btn btn-block <%= lines.some(l => l.overStock) ? 'disabled' : '' %>"><%= t('checkout') %></a>
       <a href="/" class="btn btn-ghost btn-block"><%= t('continue_shopping') %></a>

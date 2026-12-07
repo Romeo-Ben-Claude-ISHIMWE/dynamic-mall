@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <h1 class="page-title">Delivery areas</h1>
+    <p class="muted">Customers choose one of these at checkout, and its fee is added to the order. Orders over <%= Number(freeOver) ? money(freeOver) : '—' %> get free delivery (change that in <a href="/admin/settings">Settings</a>).</p>
+
+    <div class="panel table-wrap">
+      <table class="table zones-table">
+        <thead><tr><th>Area name</th><th>Fee (RWF)</th><th>Delivery time</th><th>Order</th><th>Shown</th><th></th></tr></thead>
+        <tbody>
+        <% for (const z of zones) { %>
+          <tr>
+            <td colspan="6" class="zone-cell">
+              <form method="post" action="/admin/delivery/<%= z.id %>" class="zone-row">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input name="name" value="<%= z.name %>" required aria-label="Area name">
+                <input type="number" name="fee" value="<%= z.fee %>" min="0" step="100" aria-label="Fee">
+                <input name="eta" value="<%= z.eta || '' %>" placeholder="e.g. Same day" aria-label="Delivery time">
+                <input type="number" name="sort" value="<%= z.sort %>" aria-label="Order" class="w-sm">
+                <label class="check"><input type="checkbox" name="active" value="1" <%= z.active ? 'checked' : '' %>> <span class="sr-only">Shown at checkout</span></label>
+                <button class="btn btn-sm btn-outline">Save</button>
+              </form>
+              <form method="post" action="/admin/delivery/<%= z.id %>/delete" data-confirm="Delete <%= z.name %>?" class="zone-del">
+                <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn danger">Delete</button>
+                <% if (z.order_count) { %><span class="muted small"><%= z.order_count %> past orders</span><% } %>
+              </form>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <form method="post" action="/admin/delivery" class="panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2>Add an area</h2>
+      <div class="form-grid">
+        <label>Area name<input name="name" required placeholder="e.g. Musanze"></label>
+        <label>Fee (RWF)<input type="number" name="fee" min="0" step="100" value="2000" required></label>
+        <label>Delivery time<input name="eta" placeholder="e.g. Next day"></label>
+        <label>Order in list<input type="number" name="sort" value="<%= zones.length %>"></label>
+      </div>
+      <button class="btn">Add area</button>
+    </form>
+  </section>
+</div>
+<%- include('../partials/footer') %>

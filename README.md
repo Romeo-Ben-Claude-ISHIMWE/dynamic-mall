@@ -6,15 +6,15 @@ Built with Node.js, Express, EJS and SQLite. No separate database server needed.
 
 ## Features
 
-**Customers:** search with sort / sale / price filters · categories · offers · trending · new arrivals · store pages · product sizes & colors · favorites · cart across stores · checkout with Kigali districts · online or cash payment · order tracking timeline · notifications · English / Kinyarwanda / Français
+**Customers:** search with sort / sale / price / top-rated filters · several photos per product · star ratings and reviews from verified buyers · delivery areas with their own fees · installs on phones like an app, with a bottom menu and an offline page · · categories · offers · trending · new arrivals · store pages · product sizes & colors · favorites · cart across stores · checkout with Kigali districts · online or cash payment · order tracking timeline · notifications · English / Kinyarwanda / Français
 
-**Vendors:** apply to open a store · dashboard with sales, commission, balance owed and payouts · add/edit products with photo, old price (sale badge), stock, sizes, colors · see paid and cash orders with delivery address · mark items Preparing / Ready
+**Vendors:** apply to open a store · up to 6 photos per product · email when a new order arrives · · dashboard with sales, commission, balance owed and payouts · add/edit products with photo, old price (sale badge), stock, sizes, colors · see paid and cash orders with delivery address · mark items Preparing / Ready
 
 **Admin products:** add, edit or delete any product in any store · move products between stores · feature products on the home page · bulk actions (show, hide, feature, put on sale by %, end sale, change category, delete) · filter by store, category, live/hidden, on sale or low stock · your own "Dynamic Mall Official" store (0% commission) to sell directly · "Edit as admin" button on every product page · vendors are notified when you change their products
 
 **Admin vendor control:** add vendors yourself (new account, or link an existing customer) · a page per vendor with sales, commission, what you owe them, products and orders · edit store and owner details, logo, MoMo number and commission · approve, set pending or suspend (hides the store and all its products) · reset the vendor's password (signs them out everywhere) · delete stores that have no orders (stores with orders can only be suspended, so order history stays complete)
 
-**Admin:** approve or suspend stores · commission per store or default · all orders with search/filter · update delivery status with a note (customer is notified) · cash orders become paid when delivered · record refunds · categories in 3 languages · delivery fee and free-delivery threshold · vendor payouts with balances
+**Admin:** delivery areas and fees · remove abusive reviews · email alerts to customers and vendors (optional SMTP) · approve or suspend stores · commission per store or default · all orders with search/filter · update delivery status with a note (customer is notified) · cash orders become paid when delivered · record refunds · categories in 3 languages · delivery fee and free-delivery threshold · vendor payouts with balances
 
 **Security:** hashed passwords, CSRF protection on every form, login rate limit, secure session cookies, Content-Security-Policy, image-only uploads (3 MB max), payments always verified with Flutterwave's servers before an order is marked paid, signed webhook.
 
@@ -35,6 +35,8 @@ On first start it creates:
 - 4 demo stores with 21 demo products. Vendor logins `vendor1@dynamicmall.rw` … `vendor4@dynamicmall.rw`, password `Vendor123!`. Set `SEED_DEMO=false` before the first start to skip them, or suspend the demo stores in Admin › Vendors later.
 
 Without Flutterwave keys, online payments run in **demo mode** (a test page with "simulate success / fail" buttons). Demo mode is switched off automatically when `NODE_ENV=production`.
+
+**Ready to go live?** Follow [DEPLOY.md](DEPLOY.md): Render setup in a few clicks, your own domain, real Flutterwave payments and email alerts.
 
 ## Turn on real payments (Flutterwave)
 

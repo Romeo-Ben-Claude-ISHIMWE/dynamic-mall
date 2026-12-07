@@ -19,7 +19,8 @@ if (isProd && !process.env.SESSION_SECRET) {
   process.exit(1);
 }
 
-fs.mkdirSync(path.join(__dirname, 'uploads'), { recursive: true });
+const { UPLOAD_DIR } = require('./src/catalog');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 seed();
 
 app.set('view engine', 'ejs');
@@ -40,8 +41,18 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
 }));
 
+// Installable app: the service worker must be served from the site root to control every page
+app.get('/sw.js', (req, res) => {
+  res.set({ 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' });
+  res.sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
+app.get('/manifest.webmanifest', (req, res) => {
+  res.type('application/manifest+json').sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
+});
+app.get('/offline', (req, res) => res.render('offline', { siteName: process.env.SITE_NAME || 'Dynamic Mall' }));
+
 app.use('/public', express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0 }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: isProd ? '7d' : 0 }));
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: isProd ? '7d' : 0 }));
 
 // Flutterwave webhook: JSON body, no session or CSRF (verified by secret hash instead)
 app.use('/payments/webhook', express.json({ limit: '1mb' }), require('./routes/webhook'));
@@ -78,5 +89,10 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`Dynamic Mall running on http://localhost:${PORT}`);
-  if (!process.env.FLW_SECRET_KEY) console.log('Payments: DEMO mode (add FLW_SECRET_KEY to .env for real Flutterwave payments)');
+  if (!process.env.FLW_SECRET_KEY) {
+    console.log(isProd
+      ? 'Payments: cash on delivery only (add FLW_SECRET_KEY to turn on MoMo and card payments)'
+      : 'Payments: DEMO mode (add FLW_SECRET_KEY to .env for real Flutterwave payments)');
+  }
+  if (!process.env.SMTP_HOST) console.log('Email alerts: off (add SMTP settings to turn them on)');
 });

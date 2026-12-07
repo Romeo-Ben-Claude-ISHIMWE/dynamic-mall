@@ -3,14 +3,27 @@
 <div class="wrap">
   <nav class="crumbs"><a href="/"><%= t('home') %></a> › <% if (cat) { %><a href="/category/<%= cat.slug %>"><%= catName(cat) %></a> › <% } %><span><%= product.name %></span></nav>
   <div class="product">
-    <div class="product-media">
-      <img src="<%= product.image || '/public/img/no-image.svg' %>" alt="<%= product.name %>">
-      <% if (onSale) { %><span class="tag-sale big">-<%= Math.round((1 - product.price / product.compare_price) * 100) %>%</span><% } %>
+    <% const photos = [product.image || '/public/img/no-image.svg', ...gallery.map(g => g.url)]; %>
+    <div class="product-gallery">
+      <div class="product-media">
+        <img src="<%= photos[0] %>" alt="<%= product.name %>" id="mainPhoto">
+        <% if (onSale) { %><span class="tag-sale big">-<%= Math.round((1 - product.price / product.compare_price) * 100) %>%</span><% } %>
+      </div>
+      <% if (photos.length > 1) { %>
+        <div class="thumbs" role="list">
+          <% photos.forEach((src, i) => { %>
+            <a href="<%= src %>" class="thumb-btn <%= i === 0 ? 'on' : '' %>" data-photo="<%= src %>" role="listitem" aria-label="Photo <%= i + 1 %>"><img src="<%= src %>" alt=""></a>
+          <% }) %>
+        </div>
+      <% } %>
     </div>
     <div class="product-info">
       <% if (user && user.role === 'admin') { %><a href="/admin/products/<%= product.id %>/edit" class="btn btn-sm btn-outline admin-edit">Edit as admin</a><% } %>
       <a href="/store/<%= product.store_slug %>" class="product-store"><%= t('sold_by') %> <strong><%= product.store_name %></strong></a>
       <h1><%= product.name %></h1>
+      <% if (product.rating_count) { %>
+        <a href="#reviews" class="rating-line"><%- include('../partials/stars', { value: product.rating_avg }) %> <strong><%= product.rating_avg.toFixed(1) %></strong> <span class="muted">(<%= t('review_count', { n: product.rating_count }) %>)</span></a>
+      <% } %>
       <div class="product-price">
         <strong><%= money(product.price) %></strong>
         <% if (onSale) { %><s><%= money(product.compare_price) %></s><span class="pill pill-sale"><%= t('on_sale') %></span><% } %>
@@ -55,6 +68,44 @@
       <p class="muted small"><%= t('we_accept') %></p>
     </div>
   </div>
+
+  <section class="section reviews" id="reviews">
+    <div class="section-head"><h2><%= t('reviews') %></h2></div>
+    <div class="reviews-layout">
+      <div class="panel rating-summary">
+        <% if (product.rating_count) { %>
+          <div class="big-rating"><strong><%= product.rating_avg.toFixed(1) %></strong><%- include('../partials/stars', { value: product.rating_avg }) %><span class="muted"><%= t('review_count', { n: product.rating_count }) %></span></div>
+          <% for (let n = 5; n >= 1; n--) { const c = stars[n]; %>
+            <div class="bar-row"><span><%= n %>★</span><span class="bar"><span style="width:<%= Math.round(c / product.rating_count * 100) %>%"></span></span><span class="muted"><%= c %></span></div>
+          <% } %>
+        <% } else { %><p class="muted"><%= t('no_reviews') %></p><% } %>
+        <% if (canReview) { %>
+          <form method="post" action="/product/<%= product.id %>/review" class="review-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <h3><%= myReview ? t('edit_review') : t('write_review') %></h3>
+            <fieldset class="star-input"><legend class="sr-only"><%= t('your_rating') %></legend>
+              <% for (let n = 5; n >= 1; n--) { %><input type="radio" id="star<%= n %>" name="rating" value="<%= n %>" <%= myReview && myReview.rating === n ? 'checked' : '' %> required><label for="star<%= n %>" title="<%= n %>">★</label><% } %>
+            </fieldset>
+            <label><%= t('your_comment') %><textarea name="comment" rows="3" maxlength="1000"><%= myReview ? (myReview.comment || '') : '' %></textarea></label>
+            <button class="btn btn-sm"><%= t('submit_review') %></button>
+          </form>
+        <% } %>
+      </div>
+      <div class="review-list">
+        <% for (const r of reviews) { const parts = r.user_name.trim().split(/\s+/); %>
+          <article class="review">
+            <div class="review-head">
+              <span class="avatar sm"><%= parts[0].charAt(0).toUpperCase() %></span>
+              <strong><%= parts[0] %><%= parts[1] ? ' ' + parts[1].charAt(0) + '.' : '' %></strong>
+              <%- include('../partials/stars', { value: r.rating }) %>
+              <span class="muted small"><%= r.created_at.slice(0, 10) %></span>
+            </div>
+            <% if (r.comment) { %><p><%= r.comment %></p><% } %>
+          </article>
+        <% } %>
+      </div>
+    </div>
+  </section>
 
   <% if (related.length) { %>
   <section class="section">

@@ -39,6 +39,7 @@
           <small class="muted"><%= it.store_name %><% if (it.size) { %> · <%= t('size') %> <%= it.size %><% } %><% if (it.color) { %> · <%= it.color %><% } %></small>
         </div>
         <span><%= it.qty %> × <%= money(it.price) %></span>
+        <% if (order.status === 'delivered' && it.product_id && order.user_id === user.id) { %><a href="/product/<%= it.product_id %>#reviews" class="btn btn-sm btn-outline">★ <%= t('write_review') %></a><% } %>
       </div>
     <% } %>
     <hr>

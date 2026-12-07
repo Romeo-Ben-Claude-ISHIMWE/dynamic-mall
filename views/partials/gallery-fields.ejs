@@ -1,0 +1,15 @@
+<div class="span2 gallery-field">
+  <span class="field-label">More photos (optional, up to 5)</span>
+  <% if (typeof gallery !== 'undefined' && gallery.length) { %>
+    <div class="gallery-edit">
+      <% for (const im of gallery) { %>
+        <div class="gallery-thumb">
+          <img src="<%= im.url %>" alt="">
+          <label class="check"><input type="checkbox" name="remove_photo" value="<%= im.id %>"> Remove</label>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+  <input type="file" name="gallery" accept="image/jpeg,image/png,image/webp" multiple aria-label="More photos">
+  <small class="muted">You can select several photos at once. JPG, PNG or WebP, max 3 MB each.</small>
+</div>

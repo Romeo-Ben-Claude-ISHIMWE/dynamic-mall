@@ -13,6 +13,7 @@
     <% if (p.sizes) { %><div class="card-opts"><%= p.sizes.split(',').slice(0, 8).join(' · ') %></div><% } else if (p.colors) { %><div class="card-opts"><%= p.colors.split(',').join(' · ') %></div><% } %>
     <a href="/product/<%= p.id %>/<%= p.slug %>" class="card-title"><%= p.name %></a>
     <a href="/store/<%= p.store_slug %>" class="card-store"><%= p.store_name %></a>
+    <% if (p.rating_count) { %><span class="card-rating"><%- include('stars', { value: p.rating_avg }) %> <span class="muted">(<%= p.rating_count %>)</span></span><% } %>
     <div class="card-price">
       <strong><%= money(p.price) %></strong>
       <% if (onSale) { %><s><%= money(p.compare_price) %></s><% } %>

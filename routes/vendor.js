@@ -2,7 +2,8 @@ const router = require('express').Router();
 const { get, all, run, storeBalance, slugify, uniqueStoreSlug, setting } = require('../src/db');
 const { flash, requireLogin, requireVendor, csrfCheck } = require('../src/middleware');
 const { notifyAdmins } = require('../src/orders');
-const { upload, removeUpload, productForm, validateProduct } = require('../src/catalog');
+const mail = require('../src/mailer');
+const { upload, uploadProduct, mainFile, discardUploads, galleryOf, saveGallery, removeProductFiles, removeUpload, productForm, validateProduct } = require('../src/catalog');
 
 // ---------- Become a vendor ----------
 router.get('/sell', (req, res) => {
@@ -30,6 +31,8 @@ router.post('/sell', requireLogin, (req, res) => {
     req.user.id, form.name, uniqueStoreSlug(form.name), form.description, form.phone, form.address, form.momo_number, autoApprove ? 'approved' : 'pending');
   if (req.user.role === 'customer') run(`UPDATE users SET role = 'vendor' WHERE id = ?`, req.user.id);
   notifyAdmins(`New store application: ${form.name}`, '/admin/vendors');
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (adminEmail && !autoApprove) mail.send(adminEmail, `New store application: ${form.name}`, mail.layout('New store waiting for approval', `<p><strong>${mail.esc(form.name)}</strong> applied to sell on your marketplace.</p>`, { label: 'Review vendors', url: `${mail.appUrl()}/admin/vendors` }));
   flash(req, 'success', autoApprove ? 'Your store is open! Add your first product.' : 'Application received. We will review your store shortly.');
   res.redirect('/vendor');
 });
@@ -64,17 +67,19 @@ router.get('/vendor/products/new', requireVendor, (req, res) => {
   res.render('vendor/product-form', { title: 'New product', product: { active: 1 }, categories: all('SELECT * FROM categories ORDER BY sort, name'), errors: [] });
 });
 
-router.post('/vendor/products/new', requireVendor, upload.single('image'), csrfCheck, (req, res) => {
+router.post('/vendor/products/new', requireVendor, uploadProduct, csrfCheck, (req, res) => {
   const f = productForm(req.body);
   const errors = validateProduct(f);
-  if (!req.file) errors.push('Please upload a product photo (JPG, PNG or WebP, max 3 MB).');
+  const main = mainFile(req);
+  if (!main) errors.push('Please upload a main product photo (JPG, PNG or WebP, max 3 MB).');
   if (errors.length) {
-    if (req.file) removeUpload('/uploads/' + req.file.filename);
-    return res.status(400).render('vendor/product-form', { title: 'New product', product: f, categories: all('SELECT * FROM categories ORDER BY sort, name'), errors });
+    discardUploads(req);
+    return res.status(400).render('vendor/product-form', { title: 'New product', product: f, gallery: [], categories: all('SELECT * FROM categories ORDER BY sort, name'), errors });
   }
-  run(`INSERT INTO products(store_id, category_id, name, slug, description, price, compare_price, image, stock, sizes, colors, active)
+  const r = run(`INSERT INTO products(store_id, category_id, name, slug, description, price, compare_price, image, stock, sizes, colors, active)
        VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    req.store.id, f.category_id, f.name, slugify(f.name), f.description, f.price, f.compare_price, '/uploads/' + req.file.filename, f.stock, f.sizes, f.colors, f.active);
+    req.store.id, f.category_id, f.name, slugify(f.name), f.description, f.price, f.compare_price, '/uploads/' + main.filename, f.stock, f.sizes, f.colors, f.active);
+  saveGallery(Number(r.lastInsertRowid), req);
   flash(req, 'success', 'Product added.');
   res.redirect('/vendor/products');
 });
@@ -82,22 +87,24 @@ router.post('/vendor/products/new', requireVendor, upload.single('image'), csrfC
 router.get('/vendor/products/:id/edit', requireVendor, (req, res, next) => {
   const product = get('SELECT * FROM products WHERE id = ? AND store_id = ?', parseInt(req.params.id, 10) || 0, req.store.id);
   if (!product) return next();
-  res.render('vendor/product-form', { title: 'Edit product', product, categories: all('SELECT * FROM categories ORDER BY sort, name'), errors: [] });
+  res.render('vendor/product-form', { title: 'Edit product', product, gallery: galleryOf(product.id), categories: all('SELECT * FROM categories ORDER BY sort, name'), errors: [] });
 });
 
-router.post('/vendor/products/:id/edit', requireVendor, upload.single('image'), csrfCheck, (req, res, next) => {
+router.post('/vendor/products/:id/edit', requireVendor, uploadProduct, csrfCheck, (req, res, next) => {
   const product = get('SELECT * FROM products WHERE id = ? AND store_id = ?', parseInt(req.params.id, 10) || 0, req.store.id);
-  if (!product) return next();
+  if (!product) { discardUploads(req); return next(); }
   const f = productForm(req.body);
   const errors = validateProduct(f);
   if (errors.length) {
-    if (req.file) removeUpload('/uploads/' + req.file.filename);
-    return res.status(400).render('vendor/product-form', { title: 'Edit product', product: { ...product, ...f }, categories: all('SELECT * FROM categories ORDER BY sort, name'), errors });
+    discardUploads(req);
+    return res.status(400).render('vendor/product-form', { title: 'Edit product', product: { ...product, ...f }, gallery: galleryOf(product.id), categories: all('SELECT * FROM categories ORDER BY sort, name'), errors });
   }
   let image = product.image;
-  if (req.file) { removeUpload(product.image); image = '/uploads/' + req.file.filename; }
+  const main = mainFile(req);
+  if (main) { removeUpload(product.image); image = '/uploads/' + main.filename; }
   run(`UPDATE products SET category_id = ?, name = ?, slug = ?, description = ?, price = ?, compare_price = ?, image = ?, stock = ?, sizes = ?, colors = ?, active = ? WHERE id = ?`,
     f.category_id, f.name, slugify(f.name), f.description, f.price, f.compare_price, image, f.stock, f.sizes, f.colors, f.active, product.id);
+  saveGallery(product.id, req);
   flash(req, 'success', 'Product saved.');
   res.redirect('/vendor/products');
 });
@@ -110,8 +117,8 @@ router.post('/vendor/products/:id/delete', requireVendor, (req, res) => {
       run('UPDATE products SET active = 0 WHERE id = ?', product.id); // keep order history intact
       flash(req, 'info', 'This product has orders, so it was hidden instead of deleted.');
     } else {
+      removeProductFiles(product);
       run('DELETE FROM products WHERE id = ?', product.id);
-      removeUpload(product.image);
       flash(req, 'success', 'Product deleted.');
     }
   }

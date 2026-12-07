@@ -13,7 +13,7 @@
     <form method="get" class="inline-sort">
       <label><%= t('sort_by') %>
         <select name="sort" data-autosubmit>
-          <% for (const [val, key] of [['best','best_match'],['popular','popular'],['price_asc','lowest_price'],['price_desc','highest_price'],['new','newest']]) { %>
+          <% for (const [val, key] of [['best','best_match'],['popular','popular'],['price_asc','lowest_price'],['price_desc','highest_price'],['new','newest'],['rating','top_rated']]) { %>
             <option value="<%= val %>" <%= sort === val ? 'selected' : '' %>><%= t(key) %></option>
           <% } %>
         </select>

@@ -40,5 +40,17 @@
     <span><%= t('we_accept') %></span>
   </div>
 </footer>
+<nav class="tabbar" aria-label="App menu">
+  <a href="/" class="<%= path === '/' ? 'on' : '' %>"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span><%= t('home') %></span></a>
+  <a href="/categories" class="<%= path.startsWith('/categor') || path === '/search' ? 'on' : '' %>"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span><%= t('categories') %></span></a>
+  <a href="/cart" class="<%= path === '/cart' || path === '/checkout' ? 'on' : '' %>"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg><span><%= t('cart') %></span><% if (cartCount) { %><b class="tab-badge"><%= cartCount %></b><% } %></a>
+  <a href="/orders" class="<%= path.startsWith('/orders') ? 'on' : '' %>"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span><%= t('orders') %></span></a>
+  <a href="<%= user ? '/account' : '/login' %>" class="<%= path === '/account' || path === '/login' ? 'on' : '' %>"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span><%= user ? t('account') : t('login') %></span></a>
+</nav>
+<div class="install-bar" id="installBar" hidden>
+  <span><strong><%= siteName %></strong> · <%= t('install_pitch') %></span>
+  <button class="btn btn-sm" id="installBtn"><%= t('install') %></button>
+  <button class="link-btn" id="installClose" aria-label="Close">✕</button>
+</div>
 </body>
 </html>

@@ -5,7 +5,7 @@ const { flash, requireLogin } = require('../src/middleware');
 const flw = require('../src/flutterwave');
 const { markPaid, markFailed } = require('../src/orders');
 
-const baseUrl = (req) => (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+const baseUrl = (req) => (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 const demoAllowed = () => !flw.isConfigured() && process.env.NODE_ENV !== 'production';
 
 function payableOrder(req) {

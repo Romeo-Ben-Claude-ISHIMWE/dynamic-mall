@@ -151,8 +151,44 @@ const all = (sql, ...p) => db.prepare(sql).all(...p);
 const run = (sql, ...p) => db.prepare(sql).run(...p);
 
 // Upgrades for databases created by earlier versions
-if (!all('PRAGMA table_info(products)').some((c) => c.name === 'featured')) {
-  db.exec('ALTER TABLE products ADD COLUMN featured INTEGER NOT NULL DEFAULT 0');
+const productCols = all('PRAGMA table_info(products)').map((c) => c.name);
+if (!productCols.includes('featured')) db.exec('ALTER TABLE products ADD COLUMN featured INTEGER NOT NULL DEFAULT 0');
+if (!productCols.includes('rating_avg')) db.exec('ALTER TABLE products ADD COLUMN rating_avg REAL NOT NULL DEFAULT 0');
+if (!productCols.includes('rating_count')) db.exec('ALTER TABLE products ADD COLUMN rating_count INTEGER NOT NULL DEFAULT 0');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS product_images (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  url TEXT NOT NULL,
+  sort INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_images_product ON product_images(product_id);
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (product_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS delivery_zones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  fee INTEGER NOT NULL DEFAULT 0,
+  eta TEXT,                                        -- e.g. "Same day"
+  active INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0
+);
+`);
+
+// Recalculate a product's average stars after a review changes
+function refreshRating(productId) {
+  const r = db.prepare('SELECT COUNT(*) AS n, COALESCE(AVG(rating), 0) AS avg FROM reviews WHERE product_id = ?').get(productId);
+  db.prepare('UPDATE products SET rating_avg = ?, rating_count = ? WHERE id = ?').run(Math.round(r.avg * 10) / 10, r.n, productId);
 }
 
 function tx(fn) {
@@ -211,4 +247,4 @@ function uniqueStoreSlug(name) {
   return slug;
 }
 
-module.exports = { db, get, all, run, tx, setting, setSetting, notify, storeBalance, slugify, uniqueStoreSlug };
+module.exports = { db, get, all, run, tx, setting, setSetting, notify, storeBalance, slugify, uniqueStoreSlug, refreshRating };

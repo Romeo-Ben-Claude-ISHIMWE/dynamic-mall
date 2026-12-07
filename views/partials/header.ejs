@@ -2,11 +2,17 @@
 <html lang="<%= lang %>">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><%= typeof title !== 'undefined' && title !== siteName ? title + ' · ' + siteName : siteName + ' · Shop local stores in Rwanda' %></title>
   <meta name="description" content="<%= typeof metaDescription !== 'undefined' ? metaDescription : siteName + ': shop fashion, sportswear, electronics and groceries from local stores in Rwanda. Pay with MoMo, Airtel Money or card.' %>">
   <meta name="theme-color" content="#14213d">
   <link rel="icon" href="/public/img/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/public/img/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="<%= siteName %>">
   <link rel="stylesheet" href="/public/css/style.css">
   <script src="/public/js/app.js" defer></script>
 </head>

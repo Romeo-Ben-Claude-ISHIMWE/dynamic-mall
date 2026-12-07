@@ -29,10 +29,11 @@
         <label>Sizes (optional)<input name="sizes" value="<%= product.sizes || '' %>" placeholder="38,39,40,41 or S,M,L,XL"><small class="muted">Separate with commas</small></label>
         <label>Colors (optional)<input name="colors" value="<%= product.colors || '' %>" placeholder="Black,White"><small class="muted">Separate with commas</small></label>
         <label class="span2">Description<textarea name="description" rows="5" maxlength="4000"><%= product.description || '' %></textarea></label>
-        <label class="span2">Photo (JPG, PNG or WebP, max 3 MB)
+        <label class="span2">Main photo (JPG, PNG or WebP, max 3 MB)
           <% if (product.image) { %><img src="<%= product.image %>" alt="" class="thumb lg"><small class="muted">Choose a new file to replace it</small><% } %>
           <input type="file" name="image" accept="image/jpeg,image/png,image/webp" <%= product.image ? '' : 'required' %>>
         </label>
+        <%- include('../partials/gallery-fields') %>
         <label class="check"><input type="checkbox" name="active" value="1" <%= product.active ? 'checked' : '' %>> Visible to customers</label>
         <label class="check"><input type="checkbox" name="featured" value="1" <%= product.featured ? 'checked' : '' %>> Feature on the home page</label>
       </div>

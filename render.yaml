@@ -1,0 +1,60 @@
+# Render Blueprint: one click sets up Dynamic Mall on https://render.com
+# Dashboard › New › Blueprint › pick this GitHub repository. See DEPLOY.md.
+services:
+  - type: web
+    name: dynamic-mall
+    runtime: node
+    plan: starter            # the free plan cannot keep the database or photos (no persistent disk)
+    region: frankfurt        # Render's closest region to Rwanda
+    branch: main
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true         # every push to main goes live
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /var/data/mall.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SITE_NAME
+        value: Dynamic Mall
+      - key: APP_URL             # your domain, e.g. https://dynamicmall.rw (leave empty to use the onrender.com address)
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD      # used once, to create the admin account on first start
+        sync: false
+      - key: SEED_DEMO           # "true" adds the demo stores and products on first start
+        value: "false"
+      - key: AUTO_APPROVE_VENDORS
+        value: "false"
+      - key: FLW_SECRET_KEY      # from Flutterwave › Settings › API keys
+        sync: false
+      - key: FLW_SECRET_HASH     # paste the same value into Flutterwave › Settings › Webhooks › Secret hash
+        generateValue: true
+      - key: FLW_PAYMENT_OPTIONS
+        value: mobilemoneyrwanda,card
+      - key: SUPPORT_PHONE
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false

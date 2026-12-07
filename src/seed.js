@@ -2,7 +2,7 @@
 const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
-const { get, run, tx, slugify } = require('./db');
+const { get, run, tx, slugify, refreshRating } = require('./db');
 
 const CATEGORIES = [
   ['Sportswear', 'Imyenda y\'imikino', 'Vêtements de sport', '👟'],
@@ -103,6 +103,13 @@ function seed() {
       CATEGORIES.forEach(([name, rw, fr, icon], i) => run('INSERT INTO categories(name, name_rw, name_fr, slug, icon, sort) VALUES(?, ?, ?, ?, ?, ?)', name, rw, fr, slugify(name), icon, i));
     }
 
+    // Delivery zones (edit them in Admin › Delivery)
+    if (!get('SELECT 1 FROM delivery_zones')) {
+      [['Kigali: Nyarugenge', 1500, 'Same day'], ['Kigali: Gasabo', 1500, 'Same day'], ['Kigali: Kicukiro', 1500, 'Same day'],
+        ['Kigali outskirts (Rusororo, Masaka, Kanombe…)', 2500, 'Same or next day'], ['Outside Kigali (by bus)', 4000, '1 to 2 days']]
+        .forEach(([name, fee, eta], i) => run('INSERT INTO delivery_zones(name, fee, eta, sort) VALUES(?, ?, ?, ?)', name, fee, eta, i));
+    }
+
     // Demo stores and products (set SEED_DEMO=false to skip)
     if (process.env.SEED_DEMO === 'false' || get(`SELECT 1 FROM stores s JOIN users u ON u.id = s.user_id WHERE u.role != 'admin'`)) return;
     fs.mkdirSync(imgDir, { recursive: true });
@@ -123,6 +130,23 @@ function seed() {
           Math.floor(Math.random() * 40), Math.floor(Math.random() * 300));
       }
     });
+    // A few demo shoppers and reviews so ratings show up
+    const shoppers = [['Aline U.', 'shopper1@dynamicmall.rw'], ['Eric N.', 'shopper2@dynamicmall.rw'], ['Diane M.', 'shopper3@dynamicmall.rw']]
+      .map(([name, email]) => Number(run(`INSERT INTO users(name, email, password_hash) VALUES(?, ?, ?)`, name, email, demoPw).lastInsertRowid));
+    const REVIEWS = [
+      ['Velocity Runner Shoes', [[5, 'Very light and comfortable. I run every morning in Nyarutarama with them.'], [4, 'Good shoes, size runs a little small. Order one size up.']]],
+      ['DryFit Training T-Shirt', [[5, 'Dries fast, still looks new after many washes.']]],
+      ['Wireless Earbuds', [[4, 'Clear sound and the battery lasts all day.'], [5, 'Delivered the same day in Kicukiro. Great!'], [3, 'Fine for the price. The case scratches easily.']]],
+      ['Rwandan Coffee Beans 500g', [[5, 'Excellent coffee, fresh roast. I order every month.'], [5, 'Smells amazing. Best beans I have found in Kigali.']]],
+      ['Kitenge Wrap Dress', [[5, 'Beautiful print and it fits perfectly.']]],
+      ['Smart Fitness Watch', [[4, 'Accurate step count. The app takes a moment to sync.']]],
+    ];
+    for (const [pname, list] of REVIEWS) {
+      const p = get('SELECT id FROM products WHERE name = ?', pname);
+      if (!p) continue;
+      list.forEach(([rating, comment], i) => run('INSERT INTO reviews(product_id, user_id, rating, comment) VALUES(?, ?, ?, ?)', p.id, shoppers[i % shoppers.length], rating, comment));
+      refreshRating(p.id);
+    }
     console.log('Added demo stores and products. Demo vendor logins: vendor1@dynamicmall.rw … vendor4@dynamicmall.rw / Vendor123!');
   });
 }

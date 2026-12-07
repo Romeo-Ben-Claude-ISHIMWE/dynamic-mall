@@ -1,12 +1,15 @@
 const router = require('express').Router();
 const { get, all, run, tx, setting } = require('../src/db');
 const { flash, requireLogin } = require('../src/middleware');
-const { addEvent, setStatus, newOrderCode, notifyVendors, notifyAdmins } = require('../src/orders');
+const { addEvent, setStatus, newOrderCode, notifyVendors, notifyAdmins, emailNewOrder } = require('../src/orders');
 
 const MAX_QTY = 50;
 
+const activeZones = () => all('SELECT * FROM delivery_zones WHERE active = 1 ORDER BY sort, id');
+
 // Turn the session cart into priced lines, dropping anything no longer for sale.
-function cartLines(req) {
+// The delivery fee comes from the chosen delivery zone (cheapest zone until one is chosen).
+function cartLines(req, zoneId) {
   const lines = [];
   const keep = [];
   for (const item of req.session.cart || []) {
@@ -18,8 +21,12 @@ function cartLines(req) {
   req.session.cart = keep;
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
   const freeOver = parseInt(setting('free_delivery_over'), 10) || 0;
-  const fee = lines.length === 0 ? 0 : (freeOver > 0 && subtotal >= freeOver ? 0 : parseInt(setting('delivery_fee'), 10) || 0);
-  return { lines, subtotal, deliveryFee: fee, total: subtotal + fee, freeOver };
+  const isFree = freeOver > 0 && subtotal >= freeOver;
+  const zones = activeZones();
+  const zone = zones.find((z) => z.id === zoneId) || null;
+  const baseFee = zone ? zone.fee : (zones.length ? Math.min(...zones.map((z) => z.fee)) : parseInt(setting('delivery_fee'), 10) || 0);
+  const fee = lines.length === 0 || isFree ? 0 : baseFee;
+  return { lines, subtotal, deliveryFee: fee, total: subtotal + fee, freeOver, isFree, zones, zone, feeIsEstimate: !zone && zones.length > 1 };
 }
 
 router.get('/cart', (req, res) => {
@@ -64,31 +71,31 @@ router.post('/cart/remove', (req, res) => {
 });
 
 router.get('/checkout', requireLogin, (req, res) => {
-  const cart = cartLines(req);
-  if (!cart.lines.length) return res.redirect('/cart');
   const last = get('SELECT customer_name, phone, address, district FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1', req.user.id) || {};
-  const form = { name: last.customer_name || req.user.name, phone: last.phone || req.user.phone || '', address: last.address || '', district: last.district || '', notes: '', payment_method: 'flutterwave' };
+  const lastZone = last.district ? get('SELECT id FROM delivery_zones WHERE name = ? AND active = 1', last.district) : null;
+  const cart = cartLines(req, lastZone ? lastZone.id : null);
+  if (!cart.lines.length) return res.redirect('/cart');
+  const form = { name: last.customer_name || req.user.name, phone: last.phone || req.user.phone || '', address: last.address || '', zone_id: lastZone ? lastZone.id : null, notes: '', payment_method: res.locals.onlinePayments ? 'flutterwave' : 'cash' };
   res.render('shop/checkout', { title: res.locals.t('checkout'), ...cart, form, errors: [] });
 });
 
-const DISTRICTS = ['Gasabo', 'Kicukiro', 'Nyarugenge', 'Other'];
-
 router.post('/checkout', requireLogin, (req, res) => {
-  const cart = cartLines(req);
+  const zoneId = parseInt(req.body.zone_id, 10) || 0;
+  const cart = cartLines(req, zoneId);
   if (!cart.lines.length) return res.redirect('/cart');
   const form = {
     name: String(req.body.name || '').trim().slice(0, 100),
     phone: String(req.body.phone || '').replace(/[^\d+]/g, '').slice(0, 20),
     address: String(req.body.address || '').trim().slice(0, 300),
-    district: DISTRICTS.includes(req.body.district) ? req.body.district : '',
+    zone_id: cart.zone ? cart.zone.id : null,
     notes: String(req.body.notes || '').trim().slice(0, 300),
-    payment_method: req.body.payment_method === 'cash' ? 'cash' : 'flutterwave',
+    payment_method: req.body.payment_method === 'cash' || !res.locals.onlinePayments ? 'cash' : 'flutterwave',
   };
   const errors = [];
   if (form.name.length < 2) errors.push('Please enter your name.');
   if (form.phone.replace(/\D/g, '').length < 9) errors.push('Please enter a valid phone number.');
   if (form.address.length < 4) errors.push('Please enter your delivery address.');
-  if (!form.district) errors.push('Please choose your district.');
+  if (cart.zones.length && !cart.zone) errors.push('Please choose your delivery area.');
   if (errors.length) return res.status(400).render('shop/checkout', { title: res.locals.t('checkout'), ...cart, form, errors });
 
   const defaultRate = parseFloat(setting('commission_rate')) || 0;
@@ -107,7 +114,7 @@ router.post('/checkout', requireLogin, (req, res) => {
       const code = newOrderCode();
       const r = run(`INSERT INTO orders(code, user_id, customer_name, phone, email, address, district, notes, subtotal, delivery_fee, total, payment_method)
                      VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        code, req.user.id, form.name, form.phone, req.user.email, form.address, form.district, form.notes,
+        code, req.user.id, form.name, form.phone, req.user.email, form.address, cart.zone ? cart.zone.name : null, form.notes,
         cart.subtotal, cart.deliveryFee, cart.total, form.payment_method);
       const orderId = Number(r.lastInsertRowid);
       for (const l of cart.lines) {
@@ -123,7 +130,7 @@ router.post('/checkout', requireLogin, (req, res) => {
     });
   } catch (e) {
     if (!e.userFacing) throw e;
-    return res.status(409).render('shop/checkout', { title: res.locals.t('checkout'), ...cartLines(req), form, errors: [e.message] });
+    return res.status(409).render('shop/checkout', { title: res.locals.t('checkout'), ...cartLines(req, zoneId), form, errors: [e.message] });
   }
 
   req.session.cart = [];
@@ -131,6 +138,7 @@ router.post('/checkout', requireLogin, (req, res) => {
     setStatus(order.id, 'confirmed', 'Cash on delivery');
     notifyVendors(order, `New order ${order.code} (cash on delivery). Please prepare the items.`);
     notifyAdmins(`New cash order ${order.code} (${order.total} RWF).`, `/admin/orders/${order.code}`);
+    emailNewOrder(order.id);
     flash(req, 'success', 'Order placed! We will call you to arrange delivery.');
     return res.redirect(`/orders/${order.code}`);
   }

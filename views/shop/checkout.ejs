@@ -9,18 +9,26 @@
       <div class="form-grid">
         <label><%= t('full_name') %><input name="name" value="<%= form.name %>" required maxlength="100" autocomplete="name"></label>
         <label><%= t('phone') %><input name="phone" value="<%= form.phone %>" required placeholder="07XX XXX XXX" inputmode="tel" autocomplete="tel"></label>
-        <label><%= t('district') %>
-          <select name="district" required>
-            <option value=""><%= t('choose') %></option>
-            <% for (const d of ['Gasabo','Kicukiro','Nyarugenge','Other']) { %><option <%= form.district === d ? 'selected' : '' %>><%= d %></option><% } %>
-          </select>
-        </label>
+
         <label class="span2"><%= t('address') %><input name="address" value="<%= form.address %>" required maxlength="300" placeholder="KG 11 Ave, near ..." autocomplete="street-address"></label>
         <label class="span2"><%= t('notes') %><textarea name="notes" rows="2" maxlength="300"><%= form.notes %></textarea></label>
       </div>
+      <% if (zones.length) { %>
+      <h2><%= t('delivery_area') %></h2>
+      <div class="zone-list">
+        <% for (const z of zones) { %>
+          <label class="pay-option zone-option"><input type="radio" name="zone_id" value="<%= z.id %>" data-fee="<%= z.fee %>" required <%= form.zone_id === z.id ? 'checked' : '' %>>
+            <span><strong><%= z.name %></strong><% if (z.eta) { %><small class="muted"><%= z.eta %></small><% } %></span>
+            <span class="zone-fee"><%= isFree ? t('free') : money(z.fee) %></span>
+          </label>
+        <% } %>
+      </div>
+      <% } %>
       <h2><%= t('payment_method') %></h2>
+<% if (onlinePayments) { %>
       <label class="pay-option"><input type="radio" name="payment_method" value="flutterwave" <%= form.payment_method !== 'cash' ? 'checked' : '' %>>
         <span><strong><%= t('pay_online') %></strong><small class="muted">Secure payment by Flutterwave</small></span></label>
+      <% } %>
       <label class="pay-option"><input type="radio" name="payment_method" value="cash" <%= form.payment_method === 'cash' ? 'checked' : '' %>>
         <span><strong><%= t('pay_cash') %></strong><small class="muted">Pay the rider in cash or MoMo when your order arrives</small></span></label>
     </div>
@@ -30,8 +38,8 @@
       <% } %>
       <hr>
       <div class="row"><span><%= t('subtotal') %></span><span><%= money(subtotal) %></span></div>
-      <div class="row"><span><%= t('delivery') %></span><span><%= deliveryFee ? money(deliveryFee) : t('free') %></span></div>
-      <div class="row total"><span><%= t('total') %></span><span><%= money(total) %></span></div>
+      <div class="row"><span><%= t('delivery') %></span><span id="feeOut" data-free="<%= isFree ? 1 : 0 %>" data-free-label="<%= t('free') %>"><%= isFree ? t('free') : (feeIsEstimate ? t('choose_area') : money(deliveryFee)) %></span></div>
+      <div class="row total"><span><%= t('total') %></span><span id="totalOut" data-subtotal="<%= subtotal %>"><%= money(total) %></span></div>
       <button class="btn btn-block"><%= t('place_order') %></button>
     </aside>
   </form>

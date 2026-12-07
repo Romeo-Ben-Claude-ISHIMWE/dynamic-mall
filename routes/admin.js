@@ -1,9 +1,10 @@
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
-const { get, all, run, tx, setting, setSetting, storeBalance, slugify, uniqueStoreSlug, notify } = require('../src/db');
+const { get, all, run, tx, setting, setSetting, storeBalance, slugify, uniqueStoreSlug, notify, refreshRating } = require('../src/db');
 const { flash, requireAdmin, csrfCheck } = require('../src/middleware');
+const mail = require('../src/mailer');
 const { STATUSES, setStatus } = require('../src/orders');
-const { upload, removeUpload, productForm, validateProduct, categories } = require('../src/catalog');
+const { upload, uploadProduct, mainFile, discardUploads, galleryOf, saveGallery, removeProductFiles, removeUpload, productForm, validateProduct, categories } = require('../src/catalog');
 
 router.use(requireAdmin);
 
@@ -38,6 +39,7 @@ router.post('/vendors/:id/status', (req, res) => {
   if (store && status && get(`SELECT role FROM users WHERE id = ?`, store.user_id).role !== 'admin') {
     run('UPDATE stores SET status = ? WHERE id = ?', status, store.id);
     if (status === 'approved') notify(store.user_id, `Your store "${store.name}" is approved. Start adding products!`, '/vendor');
+    if (status === 'approved') mail.sendToUser(store.user_id, `Your store ${store.name} is approved`, 'Your store is live!', `<p>Good news: <strong>${mail.esc(store.name)}</strong> is approved. Customers can now find you. Add your products to start selling.</p>`, { label: 'Open your dashboard', url: `${mail.appUrl()}/vendor` });
     if (status === 'suspended') notify(store.user_id, `Your store "${store.name}" has been suspended. Contact support for details.`, '/vendor');
     flash(req, 'success', `${store.name} is now ${status}.`);
   }
@@ -151,7 +153,7 @@ router.get('/settings', (req, res) => {
 
 router.post('/settings', (req, res) => {
   setSetting('commission_rate', Math.min(100, Math.max(0, parseFloat(req.body.commission_rate) || 0)));
-  setSetting('delivery_fee', Math.max(0, parseInt(req.body.delivery_fee, 10) || 0));
+  if (req.body.delivery_fee !== undefined) setSetting('delivery_fee', Math.max(0, parseInt(req.body.delivery_fee, 10) || 0));
   setSetting('free_delivery_over', Math.max(0, parseInt(req.body.free_delivery_over, 10) || 0));
   flash(req, 'success', 'Settings saved.');
   res.redirect('/admin/settings');
@@ -206,19 +208,21 @@ function adminProductFields(body) {
   return { ...productForm(body), featured: body.featured ? 1 : 0, store_id: parseInt(body.store_id, 10) || 0 };
 }
 
-router.post('/products/new', upload.single('image'), csrfCheck, (req, res) => {
+router.post('/products/new', uploadProduct, csrfCheck, (req, res) => {
+  const main = mainFile(req);
   const f = adminProductFields(req.body);
   const errors = validateProduct(f);
   if (!get('SELECT 1 FROM stores WHERE id = ?', f.store_id)) errors.push('Choose the store this product belongs to.');
-  if (!req.file) errors.push('Please upload a product photo (JPG, PNG or WebP, max 3 MB).');
+  if (!main) errors.push('Please upload a main product photo (JPG, PNG or WebP, max 3 MB).');
   if (errors.length) {
-    if (req.file) removeUpload('/uploads/' + req.file.filename);
-    return res.status(400).render('admin/product-form', { title: 'Add product', product: f, stores: allStores(), categories: categories(), errors });
+    discardUploads(req);
+    return res.status(400).render('admin/product-form', { title: 'Add product', product: f, gallery: [], stores: allStores(), categories: categories(), errors });
   }
-  run(`INSERT INTO products(store_id, category_id, name, slug, description, price, compare_price, image, stock, sizes, colors, active, featured)
+  const ins = run(`INSERT INTO products(store_id, category_id, name, slug, description, price, compare_price, image, stock, sizes, colors, active, featured)
                  VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    f.store_id, f.category_id, f.name, slugify(f.name), f.description, f.price, f.compare_price, '/uploads/' + req.file.filename,
+    f.store_id, f.category_id, f.name, slugify(f.name), f.description, f.price, f.compare_price, '/uploads/' + main.filename,
     f.stock, f.sizes, f.colors, f.active, f.featured);
+  saveGallery(Number(ins.lastInsertRowid), req);
   tellOwner(f.store_id, `The admin added "${f.name}" to your store.`);
   flash(req, 'success', `"${f.name}" added.`);
   res.redirect(req.body.again ? `/admin/products/new?store=${f.store_id}` : `/admin/products?store=${f.store_id}`);
@@ -228,25 +232,27 @@ router.get('/products/:id/edit', (req, res, next) => {
   const product = get('SELECT * FROM products WHERE id = ?', parseInt(req.params.id, 10) || 0);
   if (!product) return next();
   const sold = get('SELECT COALESCE(SUM(oi.qty), 0) AS n FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.product_id = ? AND o.payment_status = ?', product.id, 'paid').n;
-  res.render('admin/product-form', { title: 'Edit product', product, sold, stores: allStores(), categories: categories(), errors: [] });
+  res.render('admin/product-form', { title: 'Edit product', product, sold, gallery: galleryOf(product.id), stores: allStores(), categories: categories(), errors: [] });
 });
 
-router.post('/products/:id/edit', upload.single('image'), csrfCheck, (req, res, next) => {
+router.post('/products/:id/edit', uploadProduct, csrfCheck, (req, res, next) => {
   const product = get('SELECT * FROM products WHERE id = ?', parseInt(req.params.id, 10) || 0);
-  if (!product) return next();
+  if (!product) { discardUploads(req); return next(); }
   const f = adminProductFields(req.body);
   const errors = validateProduct(f);
   if (!get('SELECT 1 FROM stores WHERE id = ?', f.store_id)) errors.push('Choose the store this product belongs to.');
   if (errors.length) {
-    if (req.file) removeUpload('/uploads/' + req.file.filename);
-    return res.status(400).render('admin/product-form', { title: 'Edit product', product: { ...product, ...f }, stores: allStores(), categories: categories(), errors });
+    discardUploads(req);
+    return res.status(400).render('admin/product-form', { title: 'Edit product', product: { ...product, ...f }, gallery: galleryOf(product.id), stores: allStores(), categories: categories(), errors });
   }
   let image = product.image;
-  if (req.file) { removeUpload(product.image); image = '/uploads/' + req.file.filename; }
+  const main = mainFile(req);
+  if (main) { removeUpload(product.image); image = '/uploads/' + main.filename; }
   run(`UPDATE products SET store_id = ?, category_id = ?, name = ?, slug = ?, description = ?, price = ?, compare_price = ?, image = ?,
        stock = ?, sizes = ?, colors = ?, active = ?, featured = ? WHERE id = ?`,
     f.store_id, f.category_id, f.name, slugify(f.name), f.description, f.price, f.compare_price, image,
     f.stock, f.sizes, f.colors, f.active, f.featured, product.id);
+  saveGallery(product.id, req);
   tellOwner(f.store_id, `The admin updated your product "${f.name}".`);
   if (f.store_id !== product.store_id) tellOwner(product.store_id, `The admin moved "${product.name}" to another store.`);
   flash(req, 'success', 'Product saved.');
@@ -259,8 +265,8 @@ function deleteOrHide(product) {
     run('UPDATE products SET active = 0, featured = 0 WHERE id = ?', product.id);
     return 'hidden';
   }
+  removeProductFiles(product);
   run('DELETE FROM products WHERE id = ?', product.id);
-  removeUpload(product.image);
   return 'deleted';
 }
 
@@ -430,7 +436,8 @@ router.post('/vendors/:id/delete', (req, res, next) => {
     flash(req, 'error', 'This store has orders, so it cannot be deleted. Suspend it instead to hide it and all its products.');
     return res.redirect(`/admin/vendors/${store.id}`);
   }
-  const images = all('SELECT image FROM products WHERE store_id = ?', store.id);
+  const images = all(`SELECT image FROM products WHERE store_id = ? UNION ALL
+                      SELECT pi.url FROM product_images pi JOIN products p ON p.id = pi.product_id WHERE p.store_id = ?`, store.id, store.id);
   tx(() => {
     run('DELETE FROM stores WHERE id = ?', store.id); // products are removed with it
     run(`UPDATE users SET role = 'customer' WHERE id = ? AND role = 'vendor'`, store.owner_id);
@@ -440,6 +447,74 @@ router.post('/vendors/:id/delete', (req, res, next) => {
   notify(store.owner_id, `Your store "${store.name}" was closed by the admin.`, '/');
   flash(req, 'success', `Store "${store.name}" deleted. The owner's account remains as a customer account.`);
   res.redirect('/admin/vendors');
+});
+
+// =====================================================================
+// Delivery areas and their fees
+// =====================================================================
+function zoneFields(b) {
+  return {
+    name: String(b.name || '').trim().slice(0, 80),
+    fee: Math.max(0, parseInt(b.fee, 10) || 0),
+    eta: String(b.eta || '').trim().slice(0, 40) || null,
+    active: b.active ? 1 : 0,
+    sort: parseInt(b.sort, 10) || 0,
+  };
+}
+
+router.get('/delivery', (req, res) => {
+  const zones = all(`SELECT z.*, (SELECT COUNT(*) FROM orders o WHERE o.district = z.name) AS order_count FROM delivery_zones z ORDER BY z.sort, z.id`);
+  res.render('admin/delivery', { title: 'Delivery areas', zones, freeOver: setting('free_delivery_over') });
+});
+
+router.post('/delivery', (req, res) => {
+  const z = zoneFields({ ...req.body, active: 1 });
+  if (z.name.length < 2) flash(req, 'error', 'Enter the area name.');
+  else {
+    run('INSERT INTO delivery_zones(name, fee, eta, active, sort) VALUES(?, ?, ?, ?, ?)', z.name, z.fee, z.eta, 1, z.sort);
+    flash(req, 'success', `Delivery area "${z.name}" added.`);
+  }
+  res.redirect('/admin/delivery');
+});
+
+router.post('/delivery/:id', (req, res) => {
+  const zone = get('SELECT * FROM delivery_zones WHERE id = ?', parseInt(req.params.id, 10) || 0);
+  const z = zoneFields(req.body);
+  if (zone && z.name.length >= 2) {
+    run('UPDATE delivery_zones SET name = ?, fee = ?, eta = ?, active = ?, sort = ? WHERE id = ?', z.name, z.fee, z.eta, z.active, z.sort, zone.id);
+    flash(req, 'success', `"${z.name}" saved.`);
+  }
+  res.redirect('/admin/delivery');
+});
+
+router.post('/delivery/:id/delete', (req, res) => {
+  const zone = get('SELECT * FROM delivery_zones WHERE id = ?', parseInt(req.params.id, 10) || 0);
+  if (zone) {
+    run('DELETE FROM delivery_zones WHERE id = ?', zone.id); // past orders keep the area name
+    flash(req, 'success', `"${zone.name}" deleted.`);
+  }
+  res.redirect('/admin/delivery');
+});
+
+// =====================================================================
+// Reviews: the admin can remove abusive or fake reviews
+// =====================================================================
+router.get('/reviews', (req, res) => {
+  const stars = parseInt(req.query.stars, 10) || 0;
+  const reviews = all(`SELECT r.*, u.name AS user_name, u.email AS user_email, p.name AS product_name, p.slug AS product_slug, s.name AS store_name
+                       FROM reviews r JOIN users u ON u.id = r.user_id JOIN products p ON p.id = r.product_id JOIN stores s ON s.id = p.store_id
+                       ${stars ? 'WHERE r.rating = ?' : ''} ORDER BY r.id DESC LIMIT 200`, ...(stars ? [stars] : []));
+  res.render('admin/reviews', { title: 'Reviews', reviews, stars });
+});
+
+router.post('/reviews/:id/delete', (req, res) => {
+  const r = get('SELECT * FROM reviews WHERE id = ?', parseInt(req.params.id, 10) || 0);
+  if (r) {
+    run('DELETE FROM reviews WHERE id = ?', r.id);
+    refreshRating(r.product_id);
+    flash(req, 'success', 'Review removed.');
+  }
+  res.redirect('/admin/reviews');
 });
 
 module.exports = router;

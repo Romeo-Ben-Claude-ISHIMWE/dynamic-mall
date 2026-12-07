@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<div class="wrap dash">
+  <%- include('../partials/side', { area: 'admin' }) %>
+  <section class="dash-main">
+    <h1 class="page-title">Reviews</h1>
+    <p class="muted">Only customers whose order was delivered can review a product. Remove reviews that are abusive, fake or off-topic.</p>
+    <form method="get" class="toolbar">
+      <select name="stars" data-autosubmit aria-label="Stars">
+        <option value="">All ratings</option>
+        <% for (let n = 5; n >= 1; n--) { %><option value="<%= n %>" <%= stars === n ? 'selected' : '' %>><%= n %> star<%= n > 1 ? 's' : '' %></option><% } %>
+      </select>
+      <button class="btn btn-sm">Filter</button>
+    </form>
+    <% if (!reviews.length) { %><div class="empty"><div class="empty-icon">⭐</div><p>No reviews yet.</p></div><% } %>
+    <div class="review-list">
+      <% for (const r of reviews) { %>
+        <article class="review">
+          <div class="review-head">
+            <%- include('../partials/stars', { value: r.rating }) %>
+            <a href="/product/<%= r.product_id %>/<%= r.product_slug %>#reviews"><strong><%= r.product_name %></strong></a>
+            <span class="muted small"><%= r.store_name %> · by <%= r.user_name %> (<%= r.user_email %>) · <%= r.created_at.slice(0, 10) %></span>
+            <form method="post" action="/admin/reviews/<%= r.id %>/delete" data-confirm="Remove this review?" class="push-right">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn danger">Remove</button>
+            </form>
+          </div>
+          <% if (r.comment) { %><p><%= r.comment %></p><% } %>
+        </article>
+      <% } %>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %>

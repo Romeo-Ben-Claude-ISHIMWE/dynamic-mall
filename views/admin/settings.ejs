@@ -7,7 +7,7 @@
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <div class="form-grid">
         <label>Default commission (%)<input type="number" name="commission_rate" value="<%= s.commission_rate %>" min="0" max="100" step="0.5"><small class="muted">What you keep from each vendor sale</small></label>
-        <label>Delivery fee (RWF)<input type="number" name="delivery_fee" value="<%= s.delivery_fee %>" min="0" step="100"></label>
+        <p class="span2 muted small">Delivery fees are set per area in <a href="/admin/delivery">Delivery areas</a>.</p>
         <label>Free delivery over (RWF)<input type="number" name="free_delivery_over" value="<%= s.free_delivery_over %>" min="0" step="1000"><small class="muted">0 = never free</small></label>
       </div>
       <button class="btn"><%= t('save') %></button>

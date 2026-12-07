@@ -73,6 +73,8 @@ function locals(req, res, next) {
   res.locals.path = req.path;
   res.locals.query = req.query;
   res.locals.siteName = process.env.SITE_NAME || 'Dynamic Mall';
+  // Online payment is offered when Flutterwave is set up, or in local testing (demo payments)
+  res.locals.onlinePayments = Boolean(process.env.FLW_SECRET_KEY) || process.env.NODE_ENV !== 'production';
   res.locals.supportPhone = process.env.SUPPORT_PHONE || '';
   res.locals.supportEmail = process.env.SUPPORT_EMAIL || '';
   res.locals.urlWithLang = (code) => {

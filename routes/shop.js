@@ -1,6 +1,7 @@
 const router = require('express').Router();
-const { get, all, run } = require('../src/db');
-const { requireLogin } = require('../src/middleware');
+const { get, all, run, refreshRating, notify } = require('../src/db');
+const { galleryOf } = require('../src/catalog');
+const { requireLogin, flash } = require('../src/middleware');
 
 const PAGE_SIZE = 24;
 
@@ -18,6 +19,7 @@ const SORTS = {
   price_asc: 'p.price ASC',
   price_desc: 'p.price DESC',
   new: 'p.id DESC',
+  rating: 'p.rating_avg DESC, p.rating_count DESC, p.sales_count DESC',
 };
 
 function listProducts(req, { where = '', params = [], defaultSort = 'best', limit } = {}) {
@@ -120,11 +122,51 @@ router.get('/product/:id{/:slug}', (req, res, next) => {
   const related = all(`SELECT ${COLS} ${BASE} AND p.id != ? AND (p.category_id = ? OR p.store_id = ?) ORDER BY p.sales_count DESC LIMIT 8`,
     product.id, product.category_id, product.store_id);
   const cat = product.cat_slug ? { name: product.cat_name, name_rw: product.name_rw, name_fr: product.name_fr, slug: product.cat_slug } : null;
+  const reviews = all(`SELECT r.*, u.name AS user_name FROM reviews r JOIN users u ON u.id = r.user_id
+                       WHERE r.product_id = ? ORDER BY r.id DESC LIMIT 30`, product.id);
+  const myReview = req.user ? get('SELECT * FROM reviews WHERE product_id = ? AND user_id = ?', product.id, req.user.id) : null;
   res.render('shop/product', {
     title: product.name, product, store, related, cat, favs: favIds(req),
+    gallery: galleryOf(product.id), reviews, myReview, canReview: req.user ? hasReceived(req.user.id, product.id) : false,
+    stars: starCounts(product.id),
     sizes: product.sizes ? product.sizes.split(',').map((s) => s.trim()).filter(Boolean) : [],
     colors: product.colors ? product.colors.split(',').map((s) => s.trim()).filter(Boolean) : [],
   });
+});
+
+// ---------- Reviews: only customers who received the product can review it ----------
+function hasReceived(userId, productId) {
+  return Boolean(get(`SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                      WHERE o.user_id = ? AND oi.product_id = ? AND o.status = 'delivered'`, userId, productId));
+}
+function starCounts(productId) {
+  const c = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const r of all('SELECT rating, COUNT(*) AS n FROM reviews WHERE product_id = ? GROUP BY rating', productId)) c[r.rating] = r.n;
+  return c;
+}
+
+router.post('/product/:id/review', requireLogin, (req, res, next) => {
+  const product = get('SELECT p.*, s.user_id AS owner_id FROM products p JOIN stores s ON s.id = p.store_id WHERE p.id = ?', parseInt(req.params.id, 10) || 0);
+  if (!product) return next();
+  const back = `/product/${product.id}/${product.slug}#reviews`;
+  if (!hasReceived(req.user.id, product.id)) {
+    flash(req, 'error', res.locals.t('review_only_buyers'));
+    return res.redirect(back);
+  }
+  const rating = parseInt(req.body.rating, 10);
+  const comment = String(req.body.comment || '').trim().slice(0, 1000);
+  if (!(rating >= 1 && rating <= 5)) {
+    flash(req, 'error', res.locals.t('review_pick_stars'));
+    return res.redirect(back);
+  }
+  const existed = get('SELECT 1 FROM reviews WHERE product_id = ? AND user_id = ?', product.id, req.user.id);
+  run(`INSERT INTO reviews(product_id, user_id, rating, comment) VALUES(?, ?, ?, ?)
+       ON CONFLICT(product_id, user_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, created_at = datetime('now')`,
+    product.id, req.user.id, rating, comment || null);
+  refreshRating(product.id);
+  if (!existed) notify(product.owner_id, `New ${rating}★ review on "${product.name}".`, `/product/${product.id}/${product.slug}#reviews`);
+  flash(req, 'success', res.locals.t('review_thanks'));
+  res.redirect(back);
 });
 
 // Favorites
